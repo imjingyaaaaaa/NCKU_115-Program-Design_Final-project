@@ -5,29 +5,31 @@
 #include "raylib.h"
 #endif
 
-class textBox {
+class TextBox {
 public:
-    textBox(float x, float y, size_t maxChars, bool numericOnly = false)
+    TextBox(float x, float y, size_t maxChars, bool numericOnly = false)
         : bounds{x, y, 225, 50},
         maxChars(maxChars),
         numericOnly(numericOnly) {}
 
-    void handle() {
-        updateFocus();
+    Rectangle bounds;
+
+    void handle(float ratio) {
+        updateFocus(ratio);
         if (!focused) return;
 
         appendTypedChars();
         if (IsKeyPressed(KEY_BACKSPACE) && !text.empty()) text.pop_back();
     }
 
-    void render() {
-        DrawRectangleRec(bounds, LIGHTGRAY);
-        DrawRectangleLinesEx(bounds, 1, focused ? RED : DARKGRAY);
+    void render(float ratio) {
+        DrawRectangleRec(scaleBounds(ratio), LIGHTGRAY);
+        DrawRectangleLinesEx(scaleBounds(ratio), ratio, focused ? RED : DARKGRAY);
         DrawText(
             text.c_str(),
-            (int)bounds.x + 5,
-            (int)bounds.y + 8,
-            40,
+            (int)((bounds.x + 5) * ratio),
+            (int)((bounds.y + 8) * ratio),
+            40 * ratio,
             focused ? MAROON : GRAY
         );
     }
@@ -36,16 +38,20 @@ public:
         return text;
     }
 
+
 private:
-    Rectangle bounds;
     size_t maxChars;
     bool numericOnly;
     std::string text;
     bool focused = false;
 
-    void updateFocus() {
+    void updateFocus(float ratio) {
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            focused = CheckCollisionPointRec(GetMousePosition(), bounds);
+            Vector2 mousePoint = GetMousePosition();
+            // Vector2 dpiScale = GetWindowScaleDPI();
+            // mousePoint.x *= dpiScale.x;
+            // mousePoint.y *= dpiScale.y;
+            focused = CheckCollisionPointRec(mousePoint, scaleBounds(ratio));
         }
     }
 
@@ -60,5 +66,13 @@ private:
     bool isAcceptedChar(int key) {
         if (numericOnly) return key >= '0' && key <= '9';
         return key >= ' ' && key <= '~';
+    }
+
+    Rectangle scaleBounds(float ratio) {
+        return {bounds.x * ratio, 
+                bounds.y * ratio, 
+                bounds.width * ratio, 
+                bounds.height * ratio
+        };
     }
 };
