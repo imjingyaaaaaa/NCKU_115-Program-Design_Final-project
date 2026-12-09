@@ -20,7 +20,7 @@ typedef struct {
 void drawMap(int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
     float startX = screenWidth / 2 - pixelSize * mapCol / 2.0;
     float startY = screenHeight / 2 - pixelSize * mapRow / 2.0;
-    for (int i = 0 ; i <= mapRow ; i ++) {
+    for (int i = 0; i <= mapRow; i++) {
         DrawLine(
             startX,
             startY + i * pixelSize,
@@ -55,7 +55,7 @@ int GetBodyTexture(const SnakeSeg &prev, const SnakeSeg &cur, const SnakeSeg &ne
         case Dir::RIGHT | Dir::UP:   return 7;
         case Dir::LEFT | Dir::DOWN:  return 8;
         case Dir::RIGHT | Dir::DOWN: return 9;
-    default:           return 4;  // LEFT | RIGHT
+        default:           return 4;  // LEFT | RIGHT
     }
 }
 
@@ -63,25 +63,25 @@ int GetBodyTexture(const SnakeSeg &prev, const SnakeSeg &cur, const SnakeSeg &ne
 void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14], int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
     float startX = screenWidth / 2 - pixelSize * mapCol / 2.0;
     float startY = screenHeight / 2 - pixelSize * mapRow / 2.0;
-    
+
     Texture2D tex;
     if (snake[1].x - snake[0].x == 1) tex = snakeTex[0];
     else if (snake[1].x - snake[0].x == -1) tex = snakeTex[1];
     else if (snake[1].y - snake[0].y == 1) tex = snakeTex[2];
     else tex = snakeTex[3];
-    Rectangle src = {0, 0, (float) tex.width, (float) tex.height},
-              dest = {startX + snake[0].y * pixelSize,
-                      startY + snake[0].x * pixelSize,
-                      (float) pixelSize,
-                      (float) pixelSize};
+    Rectangle src = {0, 0, (float)tex.width, (float)tex.height},
+        dest = {startX + snake[0].y * pixelSize,
+                startY + snake[0].x * pixelSize,
+                (float)pixelSize,
+                (float)pixelSize};
     DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
 
-    for (int i = 1 ; i < snakeLen - 1 ; i ++) {
+    for (int i = 1; i < snakeLen - 1; i++) {
         tex = snakeTex[GetBodyTexture(snake[i - 1], snake[i], snake[i + 1])];
         dest = {startX + snake[i].y * pixelSize,
                 startY + snake[i].x * pixelSize,
-                (float) pixelSize,
-                (float) pixelSize};
+                (float)pixelSize,
+                (float)pixelSize};
         DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
     }
 
@@ -92,8 +92,8 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14], int mapRow
     else tex = snakeTex[13];
     dest = {startX + snake[end].y * pixelSize,
             startY + snake[end].x * pixelSize,
-            (float) pixelSize,
-            (float) pixelSize};
+            (float)pixelSize,
+            (float)pixelSize};
     DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
 }
 
@@ -140,7 +140,7 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map, int mapRow, int mapC
         return false;
     }
 
-    for (int i = snakeLen ; i > 0 ; i --) {
+    for (int i = snakeLen; i > 0; i--) {
         snake[i] = snake[i - 1];
     }
     snake[0] = newHead;
@@ -151,7 +151,7 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map, int mapRow, int mapC
     map[newHead.x * mapCol + newHead.y] = mapObj::SNAKE;
 
     if (snake[0].x == food.x && snake[0].y == food.y) {
-        snakeLen ++;
+        snakeLen++;
         eatFood(map, mapRow, mapCol, food);
     }
     return true;
@@ -160,12 +160,12 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map, int mapRow, int mapC
 void drawFood(Food food, Texture2D tex, int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
     float startX = screenWidth / 2 - pixelSize * mapCol / 2.0;
     float startY = screenHeight / 2 - pixelSize * mapRow / 2.0;
-    Rectangle src = {0, 0, (float) tex.width, (float) tex.height},
-              dest = {startX + food.y * pixelSize,
-                      startY + food.x * pixelSize,
-                      (float) pixelSize,
-                      (float) pixelSize};
-    
+    Rectangle src = {0, 0, (float)tex.width, (float)tex.height},
+        dest = {startX + food.y * pixelSize,
+                startY + food.x * pixelSize,
+                (float)pixelSize,
+                (float)pixelSize};
+
     DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
 }
 
@@ -181,7 +181,7 @@ int main() {
     mapObj *map = nullptr;
     SnakeSeg *snake = nullptr;
     Food food;
-    
+
     Status status = Status::START;
     Button startBtn("resources/startButton.png");
     Button howToPlayBtn("resources/howToPlay.png");
@@ -189,7 +189,7 @@ int main() {
     Button doneBtn("resources/done.png");
     TextBox rowBox(375, 140, 2, true);
     TextBox colBox(350, 85, 2, true);
-    
+
     SetConfigFlags(FLAG_WINDOW_HIGHDPI);
     InitWindow(screenWidth, screenHeight, "Snake Game");
     SetTargetFPS(60);
@@ -201,11 +201,11 @@ int main() {
                                   "resources/bodyLD.png", "resources/bodyRD.png",
                                   "resources/tailU.png", "resources/tailD.png",
                                   "resources/tailL.png", "resources/tailR.png",
-                                };
+    };
 
     Texture2D snakeTex[14], apple;
     Image image;
-    for (int i = 0 ; i < 14 ; i ++) {
+    for (int i = 0; i < 14; i++) {
         image = LoadImage(snakeImgFiles[i]);
         snakeTex[i] = LoadTextureFromImage(image);
         UnloadImage(image);
@@ -214,12 +214,12 @@ int main() {
     image = LoadImage("resources/apple.png");
     apple = LoadTextureFromImage(image);
     UnloadImage(image);
-    
+
     startBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 200);
     howToPlayBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
     exitBtn.init(screenWidth / 2 - 150, screenHeight / 2 + 100);
     doneBtn.init(screenWidth - 350, screenHeight - 150);
-    srand((unsigned int) time(NULL));
+    srand((unsigned int)time(NULL));
 
     while (!WindowShouldClose() && status != Status::QUIT) {
         if (IsKeyPressed(KEY_F11)) {
@@ -229,92 +229,92 @@ int main() {
         int sw = GetScreenWidth(), sh = GetScreenHeight();
         float ratio = sw * 1.0 / screenWidth;
         pixelSize = 25 * ratio;
-        
+
         switch (status) {
-        case Status::START:
-            if (startBtn.handle(ratio)) status = Status::INPUT_GRID_SIZE;
-            if (howToPlayBtn.handle(ratio)) status = Status::HOW_TO_PLAY;
-            if (exitBtn.handle(ratio)) status = Status::QUIT;
-            break;
-        case Status::INPUT_GRID_SIZE:
-            rowBox.handle(ratio);
-            colBox.handle(ratio);
-            if (doneBtn.handle(ratio)) {
-                string rowStr = rowBox.getVal(), colStr = colBox.getVal();
-                if (rowStr == "") mapRow = minRow;
-                else mapRow = max(minRow, min(maxRow, stoi(rowStr)));
-                if (colStr == "") mapCol = minCol;
-                else mapCol = max(minCol, min(maxCol, stoi(colStr)));
-                map = new mapObj[mapRow * mapCol]{mapObj::EMPTY};
-                snake = new SnakeSeg[mapRow * mapCol]
+            case Status::START:
+                if (startBtn.handle(ratio)) status = Status::INPUT_GRID_SIZE;
+                if (howToPlayBtn.handle(ratio)) status = Status::HOW_TO_PLAY;
+                if (exitBtn.handle(ratio)) status = Status::QUIT;
+                break;
+            case Status::INPUT_GRID_SIZE:
+                rowBox.handle(ratio);
+                colBox.handle(ratio);
+                if (doneBtn.handle(ratio)) {
+                    string rowStr = rowBox.getVal(), colStr = colBox.getVal();
+                    if (rowStr == "") mapRow = minRow;
+                    else mapRow = max(minRow, min(maxRow, stoi(rowStr)));
+                    if (colStr == "") mapCol = minCol;
+                    else mapCol = max(minCol, min(maxCol, stoi(colStr)));
+                    map = new mapObj[mapRow * mapCol]{mapObj::EMPTY};
+                    snake = new SnakeSeg[mapRow * mapCol]
                     {{mapRow / 2, mapCol / 2},
                      {mapRow / 2, mapCol / 2 - 1},
                      {mapRow / 2, mapCol / 2 - 2}};
-                
-                map[(mapRow / 2) * mapCol + (mapCol / 2)] = mapObj::SNAKE;
-                map[(mapRow / 2) * mapCol + (mapCol / 2 - 1)] = mapObj::SNAKE;
-                map[(mapRow / 2) * mapCol + (mapCol / 2 - 2)] = mapObj::SNAKE;
-            
-                snakeLen = 3;
-                snakeDir = Dir::RIGHT;
-                snakeSpeed = 4;
-                speedFrameCnt = -1;
-                foodRand(map, mapRow, mapCol, food);
-                status = Status::RUNNING;
-            }
-            break;
-        case Status::RUNNING:
-            if (speedFrameCnt == -1) speedFrameCnt = 0;
-            speedFrameCnt ++;
-            if (speedFrameCnt >= 60 / snakeSpeed) {
-                speedFrameCnt = 0;
-                if (!moveSnake(snake, snakeLen, map, mapRow, mapCol, snakeDir, food)) {
-                    status = Status::GAME_OVER;
+
+                    map[(mapRow / 2) * mapCol + (mapCol / 2)] = mapObj::SNAKE;
+                    map[(mapRow / 2) * mapCol + (mapCol / 2 - 1)] = mapObj::SNAKE;
+                    map[(mapRow / 2) * mapCol + (mapCol / 2 - 2)] = mapObj::SNAKE;
+
+                    snakeLen = 3;
+                    snakeDir = Dir::RIGHT;
+                    snakeSpeed = 4;
+                    speedFrameCnt = -1;
+                    foodRand(map, mapRow, mapCol, food);
+                    status = Status::RUNNING;
                 }
-            }
-            
-            if (IsKeyDown(KEY_W) && snakeDir != Dir::DOWN) snakeDir = Dir::UP;
-            if (IsKeyDown(KEY_A) && snakeDir != Dir::RIGHT) snakeDir = Dir::LEFT;
-            if (IsKeyDown(KEY_S) && snakeDir != Dir::UP) snakeDir = Dir::DOWN;
-            if (IsKeyDown(KEY_D) && snakeDir != Dir::LEFT) snakeDir = Dir::RIGHT;
-            break;
-        case Status::GAME_OVER:
-            if (map != nullptr) delete[] map;
-            map = nullptr;
-            if (snake != nullptr) delete[] snake;
-            snake = nullptr;
-            break;
-        default:
-            break;
+                break;
+            case Status::RUNNING:
+                if (speedFrameCnt == -1) speedFrameCnt = 0;
+                speedFrameCnt++;
+                if (speedFrameCnt >= 60 / snakeSpeed) {
+                    speedFrameCnt = 0;
+                    if (!moveSnake(snake, snakeLen, map, mapRow, mapCol, snakeDir, food)) {
+                        status = Status::GAME_OVER;
+                    }
+                }
+
+                if (IsKeyDown(KEY_W) && snakeDir != Dir::DOWN) snakeDir = Dir::UP;
+                if (IsKeyDown(KEY_A) && snakeDir != Dir::RIGHT) snakeDir = Dir::LEFT;
+                if (IsKeyDown(KEY_S) && snakeDir != Dir::UP) snakeDir = Dir::DOWN;
+                if (IsKeyDown(KEY_D) && snakeDir != Dir::LEFT) snakeDir = Dir::RIGHT;
+                break;
+            case Status::GAME_OVER:
+                if (map != nullptr) delete[] map;
+                map = nullptr;
+                if (snake != nullptr) delete[] snake;
+                snake = nullptr;
+                break;
+            default:
+                break;
         }
 
         BeginDrawing();
         ClearBackground(WHITE);
         switch (status) {
-        case Status::START:
-            startBtn.render(ratio);
-            howToPlayBtn.render(ratio);
-            exitBtn.render(ratio);
-            break;
-        case Status::INPUT_GRID_SIZE:
-            DrawText("Input map width: ", 100 * ratio, 100 * ratio, 30 * ratio, BLACK);
-            DrawText("Input map height: ", 100 * ratio, 150 * ratio, 30 * ratio, BLACK);
-            DrawText("Width: 5 ~ 32, height: 5 ~ 18", 100 * ratio, 200 * ratio, 30 * ratio, BLACK);
-            DrawText("Automatically constrained on clicking Done", 100 * ratio, 250 * ratio, 20 * ratio, BLACK);
-            rowBox.render(ratio);
-            colBox.render(ratio);
-            doneBtn.render(ratio);
-            break;
-        case Status::RUNNING:
-            drawMap(mapRow, mapCol, pixelSize, sw, sh);
-            drawSnake(snake, snakeLen, snakeTex, mapRow, mapCol, pixelSize, sw, sh);
-            drawFood(food, apple, mapRow, mapCol, pixelSize, sw, sh);
-            break;
-        case Status::GAME_OVER:
-            DrawText("Game Over", 300 * ratio, 200 * ratio, 30 * ratio, BLACK);
-            break;
-        default:
-            break;
+            case Status::START:
+                startBtn.render(ratio);
+                howToPlayBtn.render(ratio);
+                exitBtn.render(ratio);
+                break;
+            case Status::INPUT_GRID_SIZE:
+                DrawText("Input map width: ", 100 * ratio, 100 * ratio, 30 * ratio, BLACK);
+                DrawText("Input map height: ", 100 * ratio, 150 * ratio, 30 * ratio, BLACK);
+                DrawText("Width: 5 ~ 32, height: 5 ~ 18", 100 * ratio, 200 * ratio, 30 * ratio, BLACK);
+                DrawText("Automatically constrained on clicking Done", 100 * ratio, 250 * ratio, 20 * ratio, BLACK);
+                rowBox.render(ratio);
+                colBox.render(ratio);
+                doneBtn.render(ratio);
+                break;
+            case Status::RUNNING:
+                drawMap(mapRow, mapCol, pixelSize, sw, sh);
+                drawSnake(snake, snakeLen, snakeTex, mapRow, mapCol, pixelSize, sw, sh);
+                drawFood(food, apple, mapRow, mapCol, pixelSize, sw, sh);
+                break;
+            case Status::GAME_OVER:
+                DrawText("Game Over", 300 * ratio, 200 * ratio, 30 * ratio, BLACK);
+                break;
+            default:
+                break;
         }
         EndDrawing();
     }
@@ -323,7 +323,7 @@ int main() {
     howToPlayBtn.unloadTex();
     exitBtn.unloadTex();
     doneBtn.unloadTex();
-    for (int i = 0 ; i < 14 ; i ++) UnloadTexture(snakeTex[i]);
+    for (int i = 0; i < 14; i++) UnloadTexture(snakeTex[i]);
     UnloadTexture(apple);
     if (map != nullptr) delete[] map;
     if (snake != nullptr) delete[] snake;

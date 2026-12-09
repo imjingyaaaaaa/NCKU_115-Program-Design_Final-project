@@ -48,9 +48,6 @@ private:
     void updateFocus(float ratio) {
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             Vector2 mousePoint = GetMousePosition();
-            // Vector2 dpiScale = GetWindowScaleDPI();
-            // mousePoint.x *= dpiScale.x;
-            // mousePoint.y *= dpiScale.y;
             focused = CheckCollisionPointRec(mousePoint, scaleBounds(ratio));
         }
     }
@@ -69,9 +66,9 @@ private:
     }
 
     Rectangle scaleBounds(float ratio) {
-        return {bounds.x * ratio, 
-                bounds.y * ratio, 
-                bounds.width * ratio, 
+        return {bounds.x * ratio,
+                bounds.y * ratio,
+                bounds.width * ratio,
                 bounds.height * ratio
         };
     }
