@@ -147,6 +147,8 @@ void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
 // Booster system variables
 double speedUntil = 0;
 int extraLives = 0;
+// Respawn protection timer
+double protectUntil = 0;
 bool waitingTurn = false;
 Dir crashDir = Dir::RIGHT;
 // Booster notification
@@ -199,8 +201,16 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
                     break;
 
                 case Booster::EXTRA_LIFE:
-                    extraLives++;
-                    boosterMsg = "Extra life +1!";
+
+                    // Limit total lives to three
+                    if (extraLives < 2) {
+                        extraLives++;
+                        boosterMsg = "Extra life +1!";
+                    }
+                    else {
+                        boosterMsg = "Max lives!";
+                    }
+
                     break;
             }
             break;
@@ -292,6 +302,56 @@ void drawFood(Food food, Texture2D tex, int mapRow, int mapCol, int pixelSize, i
     } else {
         DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
     }
+}
+
+
+// Respawn the snake in a safe position
+bool respawn(SnakeSeg *snake, int &len,
+             mapObj *map, int rows, int cols, Dir &dir) {
+
+    // Search for a safe row starting from the center
+    for (int i = 0; i < rows; i++) {
+
+        int r = (rows / 2 + i) % rows;
+        int c = cols / 2;
+        int pos = r * cols + c;
+
+        bool safe = true;
+
+        // Check the snake's body and the next position
+        for (int j = -2; j <= 1; j++) {
+
+            mapObj cell = map[pos + j];
+
+            if (cell != mapObj::EMPTY &&
+                cell != mapObj::SNAKE) {
+                safe = false;
+            }
+        }
+
+        if (!safe) continue;
+
+        // Remove the original snake
+        for (int j = 0; j < len; j++) {
+            map[snake[j].x * cols + snake[j].y] = mapObj::EMPTY;
+        }
+
+        // Reset snake length and direction
+        len = 3;
+        dir = Dir::RIGHT;
+
+        // Create the new snake
+        for (int j = 0; j < len; j++) {
+
+            snake[j] = {r, c - j};
+
+            map[pos - j] = mapObj::SNAKE;
+        }
+
+        return true;
+    }
+
+    return false;
 }
 
 
@@ -389,6 +449,7 @@ int main() {
                     // Reset booster effects
                     speedUntil = 0;
                     wandUntil = 0;
+                    protectUntil = 0;
                     extraLives = 0;
                     waitingTurn = false;
                     msgUntil = 0;
@@ -425,12 +486,36 @@ int main() {
                     if (!moveSnake(snake, snakeLen, map,
                         mapRow, mapCol, snakeDir, food, score)) {
 
-                        // Consume an extra life
-                        if (extraLives > 0) {
-                            extraLives--;
+                        // Handle collision during protection
+                        if (GetTime() < protectUntil) {
+
                             waitingTurn = true;
                             crashDir = snakeDir;
-                        } else {
+                        }
+
+                        // Consume an extra life and respawn
+                        else if (extraLives > 0) {
+
+                            extraLives--;
+
+                            waitingTurn = !respawn(snake, snakeLen, map,
+                                                mapRow, mapCol, snakeDir);
+
+                            crashDir = snakeDir;
+
+                            // Activate protection for three seconds
+                            protectUntil = GetTime() + 3;
+
+                            // Clear temporary booster effects
+                            speedUntil = 0;
+                            wandUntil = 0;
+
+                            boosterMsg = "Protected! (3s)";
+                            msgUntil = protectUntil;
+                        }
+
+                        // No lives remaining
+                        else {
                             status = Status::GAME_OVER;
                         }
                     } else if (snakeLen == mapRow * mapCol) {
@@ -472,14 +557,20 @@ int main() {
                 break;
             case Status::RUNNING: {
                 drawMap(mapRow, mapCol, pixelSize, sw, sh);
-                drawSnake(snake, snakeLen, snakeTex, mapRow, mapCol, pixelSize, sw, sh);
+                // Blink during respawn protection
+                if (GetTime() >= protectUntil ||
+                    int(GetTime() * 8) % 2 == 0) {
+
+                    drawSnake(snake, snakeLen, snakeTex,
+                            mapRow, mapCol, pixelSize, sw, sh);
+                }
                 drawFood(food, apple, mapRow, mapCol, pixelSize, sw, sh);
                 // Display booster information
                 DrawText(
-                    TextFormat("Extra lives: %d  Speed: %d  %s",
-                        extraLives,
-                        snakeSpeed,
-                        waitingTurn ? "Turn with WASD!" : ""),
+                    TextFormat("Lives: %d  Speed: %d  %s",
+                            extraLives + 1,
+                            snakeSpeed,
+                            waitingTurn ? "Turn with WASD!" : ""),
                     8, 8, 20 * ratio, DARKBLUE
                 );
 
