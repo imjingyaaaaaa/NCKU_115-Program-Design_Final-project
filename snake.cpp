@@ -436,6 +436,7 @@ int main() {
                 DrawText(scoreText.c_str(), sw - MeasureText(scoreText.c_str(), 20 * ratio) - 10 * ratio, 10 * ratio, 20 * ratio, BLACK);
                 break;
             }
+            
             case Status::GAME_OVER:
                 DrawText("Game Over", 300 * ratio, 200 * ratio, 30 * ratio, BLACK);
                 break;
