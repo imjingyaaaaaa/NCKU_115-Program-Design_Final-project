@@ -8,17 +8,18 @@ enum class Dir : int {
 };
 
 constexpr int operator|(Dir d1, Dir d2) {
-    return ((int) d1) | ((int) d2);
+    return ((int)d1) | ((int)d2);
 }
 
 enum class Kind : int {
-    APPLE,
-    GRAPE,
-    RAINBOW,
-    MYSTERY,
-    GPU,
-    WAND,
-    DIAMOND
+    // Type          Chance
+    APPLE,        // 
+    GRAPE,        //
+    RAINBOW,      //
+    MYSTERY,      // 20%
+    GPU,          //
+    WAND,         //
+    DIAMOND       // 10%
 };
 
 // Define the three possible boosters obtained from a Mystery Box.
