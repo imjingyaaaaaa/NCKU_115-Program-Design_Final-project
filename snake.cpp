@@ -115,8 +115,46 @@ void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
     map[food.x * mapCol + food.y] = mapObj::FOOD;
 }
 
-void eatFood(mapObj *map, int mapRow, int mapCol, Food &food) {
-    foodRand(map, mapRow, mapCol, food);
+// Booster system variables
+double speedUntil = 0;
+int extraLives = 0;
+bool waitingTurn = false;
+Dir crashDir = Dir::RIGHT;
+
+void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
+             SnakeSeg *snake, int &snakeLen) {
+
+    // Check whether the snake ate a Mystery Box
+    if (food.kind == Kind::MYSTERY) {
+
+        // Randomly select one of three boosters
+        Booster b = static_cast<Booster>(rand() % 3);
+
+        switch (b) {
+
+            case Booster::SPEED:
+                speedUntil = GetTime() + 5;
+                break;
+
+            case Booster::SIZE_REDUCER:
+                for (int i = 0; i < 3 && snakeLen > 2; i++) {
+                    snakeLen--;
+
+                    SnakeSeg tail = snake[snakeLen];
+
+                    map[tail.x * mapCol + tail.y] = mapObj::EMPTY;
+                }
+                break;
+
+            case Booster::EXTRA_LIFE:
+                extraLives++;
+                break;
+        }
+    }
+
+    // Generate new food if the map is not full
+    if (snakeLen < mapRow * mapCol)
+        foodRand(map, mapRow, mapCol, food);
 }
 
 bool insideMap(SnakeSeg head, int mapRow, int mapCol) {
@@ -160,7 +198,7 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map, int mapRow, int mapC
 
     if (snake[0].x == food.x && snake[0].y == food.y) {
         snakeLen++;
-        eatFood(map, mapRow, mapCol, food);
+        eatFood(map, mapRow, mapCol, food, snake, snakeLen);
     }
     return true;
 }
@@ -174,7 +212,19 @@ void drawFood(Food food, Texture2D tex, int mapRow, int mapCol, int pixelSize, i
                 (float)pixelSize,
                 (float)pixelSize};
 
-    DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
+    // Draw different food types
+    if (food.kind == Kind::MYSTERY) {
+        DrawRectangleRec(dest, PURPLE);
+
+        DrawText("?",
+                (int)dest.x + pixelSize / 4,
+                (int)dest.y,
+                pixelSize,
+                WHITE);
+    }
+    else {
+        DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
+    }
 }
 
 
@@ -266,17 +316,44 @@ int main() {
                     snakeLen = 3;
                     snakeDir = Dir::RIGHT;
                     snakeSpeed = 4;
-                    speedFrameCnt = -1;
+                    speedFrameCnt = 0;
+
+                    // Reset booster effects
+                    speedUntil = 0;
+                    extraLives = 0;
+                    waitingTurn = false;
+
                     foodRand(map, mapRow, mapCol, food);
                     status = Status::RUNNING;
                 }
                 break;
             case Status::RUNNING:
-                if (speedFrameCnt == -1) speedFrameCnt = 0;
-                speedFrameCnt++;
-                if (speedFrameCnt >= 60 / snakeSpeed) {
+                // Resume movement after changing direction
+                if (waitingTurn && snakeDir != crashDir)
+                    waitingTurn = false;
+
+                // Activate or deactivate the speed booster
+                snakeSpeed = GetTime() < speedUntil ? 6 : 4;
+
+                // Update snake movement
+                if (!waitingTurn && ++speedFrameCnt >= 60 / snakeSpeed) {
+
                     speedFrameCnt = 0;
-                    if (!moveSnake(snake, snakeLen, map, mapRow, mapCol, snakeDir, food)) {
+
+                    if (!moveSnake(snake, snakeLen, map,
+                                mapRow, mapCol, snakeDir, food)) {
+
+                        // Consume an extra life
+                        if (extraLives > 0) {
+                            extraLives--;
+                            waitingTurn = true;
+                            crashDir = snakeDir;
+                        }
+                        else {
+                            status = Status::GAME_OVER;
+                        }
+                    }
+                    else if (snakeLen == mapRow * mapCol) {
                         status = Status::GAME_OVER;
                     }
                 }
@@ -317,6 +394,14 @@ int main() {
                 drawMap(mapRow, mapCol, pixelSize, sw, sh);
                 drawSnake(snake, snakeLen, snakeTex, mapRow, mapCol, pixelSize, sw, sh);
                 drawFood(food, apple, mapRow, mapCol, pixelSize, sw, sh);
+                // Display booster information
+                DrawText(
+                    TextFormat("Extra lives: %d  Speed: %d  %s",
+                            extraLives,
+                            snakeSpeed,
+                            waitingTurn ? "Turn with WASD!" : ""),
+                    8, 8, 20, DARKBLUE
+                );
                 break;
             case Status::GAME_OVER:
                 DrawText("Game Over", 300 * ratio, 200 * ratio, 30 * ratio, BLACK);
