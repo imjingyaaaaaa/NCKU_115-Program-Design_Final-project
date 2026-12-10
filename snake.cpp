@@ -99,11 +99,19 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14], int mapRow
 
 void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
     int x = -1, y = -1;
+    int chance = rand() % 10;
     do {
         x = rand() % mapRow;
         y = rand() % mapCol;
     } while (map[x * mapCol + y] != mapObj::EMPTY);
-    food = {x, y, Kind::APPLE};
+
+    // Spawn a Mystery Box with a 20% chance and an apple otherwise.
+    if (chance < 2){
+        food = {x,y, Kind::MYSTERY};
+    }
+    else {
+        food = {x, y, Kind::APPLE};
+    }
     map[food.x * mapCol + food.y] = mapObj::FOOD;
 }
 

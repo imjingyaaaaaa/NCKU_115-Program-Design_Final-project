@@ -21,6 +21,13 @@ enum class Kind : int {
     DIAMOND
 };
 
+// Define the three possible boosters obtained from a Mystery Box.
+enum class Booster : int {
+    SPEED,
+    SIZE_REDUCER,
+    EXTRA_LIFE
+};
+
 enum class Status : int {
     START,
     INPUT_GRID_SIZE,
