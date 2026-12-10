@@ -17,8 +17,8 @@ A short one-line tagline for your game. <e.g., "A neon night-market Snake with t
 
 | Student ID | Contribution (parts worked on) |
 | --- | --- |
-| <B11901001> | <e.g., Map system; collision detection> |
-| <B11901002> | <e.g., Booster system; README> |
+| F74156097 | Map system; |
+| <B11901002> | Booster system; |
 | <B11901003> | <e.g., Extra Part (level system, sound effects); itch.io upload> |
 
 ## Links
