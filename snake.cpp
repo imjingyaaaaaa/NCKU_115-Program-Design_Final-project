@@ -404,7 +404,7 @@ int main() {
                 colBox.render(ratio);
                 doneBtn.render(ratio);
                 break;
-            case Status::RUNNING:
+            case Status::RUNNING: {
                 drawMap(mapRow, mapCol, pixelSize, sw, sh);
                 drawSnake(snake, snakeLen, snakeTex, mapRow, mapCol, pixelSize, sw, sh);
                 drawFood(food, apple, mapRow, mapCol, pixelSize, sw, sh);
@@ -414,13 +414,14 @@ int main() {
                         extraLives,
                         snakeSpeed,
                         waitingTurn ? "Turn with WASD!" : ""),
-                    8, 8, 20, DARKBLUE
+                    8, 8, 20 * ratio, DARKBLUE
                 );
 
+                int size;
                 // Display booster notification
                 if (GetTime() < msgUntil) {
 
-                    int size = (int)(24 * ratio);
+                    size = (int)(24 * ratio);
 
                     int x = (sw - MeasureText(boosterMsg, size)) / 2;
 
@@ -431,9 +432,10 @@ int main() {
                     DrawText(boosterMsg, x, 36, size, GOLD);
                 }
 
-                DrawText(TextFormat("Score: %d", score), 10 * ratio, 10 * ratio, 30 * ratio, BLACK);
+                string scoreText = TextFormat("Score: %d", score);
+                DrawText(scoreText.c_str(), sw - MeasureText(scoreText.c_str(), 20 * ratio) - 10 * ratio, 10 * ratio, 20 * ratio, BLACK);
                 break;
-
+            }
             case Status::GAME_OVER:
                 DrawText("Game Over", 300 * ratio, 200 * ratio, 30 * ratio, BLACK);
                 break;
