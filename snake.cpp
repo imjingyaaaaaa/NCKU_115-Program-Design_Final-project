@@ -106,10 +106,9 @@ void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
     } while (map[x * mapCol + y] != mapObj::EMPTY);
 
     // Spawn a Mystery Box with a 20% chance and an apple otherwise.
-    if (chance < 2){
+    if (chance < 2) {
         food = {x,y, Kind::MYSTERY};
-    }
-    else {
+    } else {
         food = {x, y, Kind::APPLE};
     }
     map[food.x * mapCol + food.y] = mapObj::FOOD;
@@ -121,44 +120,51 @@ int extraLives = 0;
 bool waitingTurn = false;
 Dir crashDir = Dir::RIGHT;
 // Booster notification
-const char* boosterMsg = "";
+const char *boosterMsg = "";
 double msgUntil = 0;
 
 void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
-             SnakeSeg *snake, int &snakeLen) {
+    SnakeSeg *snake, int &snakeLen, int &score) {
 
-    // Check whether the snake ate a Mystery Box
-    if (food.kind == Kind::MYSTERY) {
+    switch (food.kind) {
+        case Kind::APPLE:
+            score += 10;
+            break;
+        case Kind::MYSTERY: {
+            // Randomly select one of three boosters
+            Booster b = static_cast<Booster>(rand() % 3);
+            // Display notification for 1.5 seconds
+            msgUntil = GetTime() + 1.5;
 
-        // Randomly select one of three boosters
-        Booster b = static_cast<Booster>(rand() % 3);
-        // Display notification for 1.5 seconds
-        msgUntil = GetTime() + 1.5;
+            switch (b) {
 
-        switch (b) {
+                case Booster::SPEED:
+                    speedUntil = GetTime() + 5;
+                    boosterMsg = "Speed up! (5s)";
+                    break;
 
-            case Booster::SPEED:
-                speedUntil = GetTime() + 5;
-                boosterMsg = "Speed up! (5s)";
-                break;
+                case Booster::SIZE_REDUCER:
+                    boosterMsg = "Size reduced!";
 
-            case Booster::SIZE_REDUCER:
-            boosterMsg = "Size reduced!";
+                    for (int i = 0; i < 3 && snakeLen > 2; i++) {
+                        snakeLen--;
 
-            for (int i = 0; i < 3 && snakeLen > 2; i++) {
-                snakeLen--;
+                        SnakeSeg tail = snake[snakeLen];
 
-                SnakeSeg tail = snake[snakeLen];
+                        map[tail.x * mapCol + tail.y] = mapObj::EMPTY;
+                    }
+                    break;
 
-                map[tail.x * mapCol + tail.y] = mapObj::EMPTY;
+                case Booster::EXTRA_LIFE:
+                    extraLives++;
+                    boosterMsg = "Extra life +1!";
+                    break;
             }
             break;
-
-            case Booster::EXTRA_LIFE:
-            extraLives++;
-            boosterMsg = "Extra life +1!";
-            break;
         }
+        default:
+            break;
+
     }
 
     // Generate new food if the map is not full
@@ -174,7 +180,7 @@ bool hit(SnakeSeg head, mapObj *map, int mapCol) {
     return map[head.x * mapCol + head.y] == mapObj::WALL || map[head.x * mapCol + head.y] == mapObj::SNAKE;
 }
 
-bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map, int mapRow, int mapCol, Dir dir, Food &food) {
+bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map, int mapRow, int mapCol, Dir dir, Food &food, int &score) {
     SnakeSeg newHead;
     switch (dir) {
         case Dir::UP:
@@ -207,7 +213,7 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map, int mapRow, int mapC
 
     if (snake[0].x == food.x && snake[0].y == food.y) {
         snakeLen++;
-        eatFood(map, mapRow, mapCol, food, snake, snakeLen);
+        eatFood(map, mapRow, mapCol, food, snake, snakeLen, score);
     }
     return true;
 }
@@ -226,12 +232,11 @@ void drawFood(Food food, Texture2D tex, int mapRow, int mapCol, int pixelSize, i
         DrawRectangleRec(dest, PURPLE);
 
         DrawText("?",
-                (int)dest.x + pixelSize / 4,
-                (int)dest.y,
-                pixelSize,
-                WHITE);
-    }
-    else {
+            (int)dest.x + pixelSize / 4,
+            (int)dest.y,
+            pixelSize,
+            WHITE);
+    } else {
         DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
     }
 }
@@ -244,7 +249,7 @@ int main() {
     int pixelSize = 25;
     int mapRow, mapCol, snakeLen = 3;
     Dir snakeDir = Dir::RIGHT;
-    int snakeSpeed = 4, speedFrameCnt = -1;
+    int snakeSpeed = 4, speedFrameCnt = -1, score = 0;
     mapObj *map = nullptr;
     SnakeSeg *snake = nullptr;
     Food food;
@@ -326,6 +331,7 @@ int main() {
                     snakeDir = Dir::RIGHT;
                     snakeSpeed = 4;
                     speedFrameCnt = 0;
+                    score = 0;
 
                     // Reset booster effects
                     speedUntil = 0;
@@ -351,19 +357,17 @@ int main() {
                     speedFrameCnt = 0;
 
                     if (!moveSnake(snake, snakeLen, map,
-                                mapRow, mapCol, snakeDir, food)) {
+                        mapRow, mapCol, snakeDir, food, score)) {
 
                         // Consume an extra life
                         if (extraLives > 0) {
                             extraLives--;
                             waitingTurn = true;
                             crashDir = snakeDir;
-                        }
-                        else {
+                        } else {
                             status = Status::GAME_OVER;
                         }
-                    }
-                    else if (snakeLen == mapRow * mapCol) {
+                    } else if (snakeLen == mapRow * mapCol) {
                         status = Status::GAME_OVER;
                     }
                 }
@@ -407,9 +411,9 @@ int main() {
                 // Display booster information
                 DrawText(
                     TextFormat("Extra lives: %d  Speed: %d  %s",
-                            extraLives,
-                            snakeSpeed,
-                            waitingTurn ? "Turn with WASD!" : ""),
+                        extraLives,
+                        snakeSpeed,
+                        waitingTurn ? "Turn with WASD!" : ""),
                     8, 8, 20, DARKBLUE
                 );
 
@@ -426,6 +430,8 @@ int main() {
                     // Main text
                     DrawText(boosterMsg, x, 36, size, GOLD);
                 }
+
+                DrawText(TextFormat("Score: %d", score), 10 * ratio, 10 * ratio, 30 * ratio, BLACK);
                 break;
 
             case Status::GAME_OVER:
