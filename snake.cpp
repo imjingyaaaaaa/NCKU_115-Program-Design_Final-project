@@ -120,6 +120,9 @@ double speedUntil = 0;
 int extraLives = 0;
 bool waitingTurn = false;
 Dir crashDir = Dir::RIGHT;
+// Booster notification
+const char* boosterMsg = "";
+double msgUntil = 0;
 
 void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
              SnakeSeg *snake, int &snakeLen) {
@@ -129,26 +132,32 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
 
         // Randomly select one of three boosters
         Booster b = static_cast<Booster>(rand() % 3);
+        // Display notification for 1.5 seconds
+        msgUntil = GetTime() + 1.5;
 
         switch (b) {
 
             case Booster::SPEED:
                 speedUntil = GetTime() + 5;
+                boosterMsg = "Speed up! (5s)";
                 break;
 
             case Booster::SIZE_REDUCER:
-                for (int i = 0; i < 3 && snakeLen > 2; i++) {
-                    snakeLen--;
+            boosterMsg = "Size reduced!";
 
-                    SnakeSeg tail = snake[snakeLen];
+            for (int i = 0; i < 3 && snakeLen > 2; i++) {
+                snakeLen--;
 
-                    map[tail.x * mapCol + tail.y] = mapObj::EMPTY;
-                }
-                break;
+                SnakeSeg tail = snake[snakeLen];
+
+                map[tail.x * mapCol + tail.y] = mapObj::EMPTY;
+            }
+            break;
 
             case Booster::EXTRA_LIFE:
-                extraLives++;
-                break;
+            extraLives++;
+            boosterMsg = "Extra life +1!";
+            break;
         }
     }
 
@@ -322,6 +331,7 @@ int main() {
                     speedUntil = 0;
                     extraLives = 0;
                     waitingTurn = false;
+                    msgUntil = 0;
 
                     foodRand(map, mapRow, mapCol, food);
                     status = Status::RUNNING;
@@ -402,7 +412,22 @@ int main() {
                             waitingTurn ? "Turn with WASD!" : ""),
                     8, 8, 20, DARKBLUE
                 );
+
+                // Display booster notification
+                if (GetTime() < msgUntil) {
+
+                    int size = (int)(24 * ratio);
+
+                    int x = (sw - MeasureText(boosterMsg, size)) / 2;
+
+                    // Text shadow
+                    DrawText(boosterMsg, x + 2, 38, size, BLACK);
+
+                    // Main text
+                    DrawText(boosterMsg, x, 36, size, GOLD);
+                }
                 break;
+
             case Status::GAME_OVER:
                 DrawText("Game Over", 300 * ratio, 200 * ratio, 30 * ratio, BLACK);
                 break;
