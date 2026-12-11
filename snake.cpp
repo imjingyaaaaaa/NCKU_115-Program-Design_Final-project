@@ -131,12 +131,15 @@ void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
         y = rand() % mapCol;
     } while (map[x * mapCol + y] != mapObj::EMPTY);
 
-    // Spawn Mystery Box 20%, Magic Wand 10%, Apple 70%
+    // Spawn Mystery Box 20%, Magic Wand 10%, GPU Chip 10%, Apple 70%
     if (chance < 2) {
         food = {x, y, Kind::MYSTERY};
     }
     else if (chance == 2) {
         food = {x, y, Kind::WAND};
+    }
+    else if (chance == 3) {
+        food = {x, y, Kind::GPU};
     }
     else {
         food = {x, y, Kind::APPLE};
