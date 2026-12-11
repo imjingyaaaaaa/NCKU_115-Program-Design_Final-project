@@ -13,12 +13,12 @@ constexpr int operator|(Dir d1, Dir d2) {
 
 enum class Kind : int {
     // Type          Chance
-    APPLE,        // 
-    GRAPE,        //
-    RAINBOW,      //
+    APPLE,        // 20%
+    GRAPE,        // 20%
+    RAINBOW,      // 10%
     MYSTERY,      // 20%
-    GPU,          //
-    WAND,         //
+    GPU,          // 10%
+    WAND,         // 10%
     DIAMOND       // 10%
 };
 

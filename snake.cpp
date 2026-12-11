@@ -274,37 +274,17 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map, int mapRow, int mapC
     return true;
 }
 
-void drawFood(Food food, Texture2D tex, int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
+void drawFood(Food food, Texture2D foodTex[7], int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
     float startX = screenWidth / 2 - pixelSize * mapCol / 2.0;
     float startY = screenHeight / 2 - pixelSize * mapRow / 2.0;
+    Texture2D tex = foodTex[static_cast <int> (food.kind)];
     Rectangle src = {0, 0, (float)tex.width, (float)tex.height},
         dest = {startX + food.y * pixelSize,
                 startY + food.x * pixelSize,
                 (float)pixelSize,
                 (float)pixelSize};
 
-    // Draw different food types
-    if (food.kind == Kind::WAND) {
-
-        DrawRectangleRec(dest, DARKBLUE);
-
-        DrawText("W",
-                (int)dest.x + pixelSize / 8,
-                (int)dest.y,
-                pixelSize,
-                GOLD);
-    }
-    else if (food.kind == Kind::MYSTERY) {
-        DrawRectangleRec(dest, PURPLE);
-
-        DrawText("?",
-            (int)dest.x + pixelSize / 4,
-            (int)dest.y,
-            pixelSize,
-            WHITE);
-    } else {
-        DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
-    }
+    DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
 }
 
 
@@ -393,7 +373,7 @@ int main() {
                                   "resources/tailL.png", "resources/tailR.png",
     };
 
-    Texture2D snakeTex[14], apple;
+    Texture2D snakeTex[14], foodTex[7];
     Image image;
     for (int i = 0; i < 14; i++) {
         image = LoadImage(snakeImgFiles[i]);
@@ -401,9 +381,16 @@ int main() {
         UnloadImage(image);
     }
 
-    image = LoadImage("resources/apple.png");
-    apple = LoadTextureFromImage(image);
-    UnloadImage(image);
+    char foodImgFiles[7][22] = {"resources/apple.png", "resources/grape.png",
+                                "resources/rainbow.png", "resources/mystery.png",
+                                "resources/GPU.png", "resources/wand.png",
+                                "resources/diamond.png"};
+                  
+    for (int i = 0 ; i < 7 ; i ++) {
+        image = LoadImage(foodImgFiles[i]);
+        foodTex[i] = LoadTextureFromImage(image);
+        UnloadImage(image);
+    }
 
     startBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 200);
     howToPlayBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
@@ -575,7 +562,7 @@ int main() {
                     drawSnake(snake, snakeLen, snakeTex,
                             mapRow, mapCol, pixelSize, sw, sh);
                 }
-                drawFood(food, apple, mapRow, mapCol, pixelSize, sw, sh);
+                drawFood(food, foodTex, mapRow, mapCol, pixelSize, sw, sh);
                 // Display booster information
                 DrawText(
                     TextFormat("Lives: %d  Speed: %d  %s",
@@ -625,7 +612,7 @@ int main() {
     restartBtn.unloadTex();
     mainBtn.unloadTex();
     for (int i = 0; i < 14; i++) UnloadTexture(snakeTex[i]);
-    UnloadTexture(apple);
+    for (int i = 0; i < 7; i++) UnloadTexture(foodTex[i]);
     if (map != nullptr) delete[] map;
     if (snake != nullptr) delete[] snake;
     CloseWindow();
