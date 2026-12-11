@@ -73,9 +73,11 @@ int GetBodyTexture(const SnakeSeg &prev, const SnakeSeg &cur, const SnakeSeg &ne
 }
 
 
+// Code by AI: Render the normal snake or its temporary overclock appearance.
 void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
         int mapRow, int mapCol, int pixelSize,
-        int screenWidth, int screenHeight, ColorMode colorMode) {
+        int screenWidth, int screenHeight, ColorMode colorMode,
+        bool overclockActive) {
 
     Color color;
     switch (colorMode) {
@@ -88,8 +90,25 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
         default:
             break;
     }
+    // Code by AI: Give the overclocked snake a dark base for its neon circuit pattern.
+    if (overclockActive) color = {8, 12, 10, 255};
+
     float startX = screenWidth / 2 - pixelSize * mapCol / 2.0;
     float startY = screenHeight / 2 - pixelSize * mapRow / 2.0;
+
+    // Code by AI: Draw a soft glow and a trailing afterimage before the snake.
+    if (overclockActive) {
+        float trailX = (snake[1].y - snake[0].y) * pixelSize * 0.45f;
+        float trailY = (snake[1].x - snake[0].x) * pixelSize * 0.45f;
+        for (int i = 0; i < snakeLen; i++) {
+            float x = startX + snake[i].y * pixelSize;
+            float y = startY + snake[i].x * pixelSize;
+            DrawRectangle((int)(x + trailX), (int)(y + trailY),
+                          pixelSize, pixelSize, {57, 255, 20, 70});
+            DrawRectangle((int)x - 2, (int)y - 2,
+                          pixelSize + 4, pixelSize + 4, {57, 255, 20, 45});
+        }
+    }
 
     Texture2D tex;
     if (snake[1].x - snake[0].x == 1) tex = snakeTex[0];
@@ -133,8 +152,25 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
             startY + snake[end].x * pixelSize,
             (float)pixelSize,
             (float)pixelSize};
+    // Code by AI: Keep the overclock palette even when double-headed mode is active.
     DrawTexturePro(tex, src, dest, {0, 0}, 0,
-                   base == 0 ? SKYBLUE : color);
+                   base == 0 && !overclockActive ? SKYBLUE : color);
+
+    // Code by AI: Overlay neon traces and circuit nodes on each overclocked segment.
+    if (overclockActive) {
+        Color neonGreen = {57, 255, 20, 255};
+        for (int i = 0; i < snakeLen; i++) {
+            float x = startX + snake[i].y * pixelSize;
+            float y = startY + snake[i].x * pixelSize;
+            float midX = x + pixelSize * 0.55f;
+            float midY = y + pixelSize * 0.5f;
+            DrawLineEx({x + 4, midY}, {midX, midY}, 2, neonGreen);
+            DrawLineEx({midX, midY}, {midX, y + 5}, 2, neonGreen);
+            DrawLineEx({midX, y + 5}, {x + pixelSize - 5, y + 5},
+                       2, neonGreen);
+            DrawCircleV({midX, midY}, 2.5f, neonGreen);
+        }
+    }
 }
 
 void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
@@ -169,9 +205,13 @@ Dir crashDir = Dir::RIGHT;
 const char *boosterMsg = "";
 double msgUntil = 0;
 
+// Code by AI: Handle GPU activation and overclock score multipliers with local state.
 void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
-    SnakeSeg *snake, int &snakeLen, int &score, ColorMode &colorMode) {
+    SnakeSeg *snake, int &snakeLen, int &score, ColorMode &colorMode,
+    double &overclockUntil) {
 
+    // Code by AI: Track this food's score so overclock can double its award.
+    int scoreBeforeFood = score;
     switch (food.kind) {
         case Kind::APPLE:
             score += 10;
@@ -237,7 +277,11 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
             score += 100;
             break;
         case Kind::GPU:
+            // Code by AI: Activate or refresh the eight-second overclock mode.
             score += 50;
+            overclockUntil = GetTime() + 8;
+            boosterMsg = "Overclock! (8s)";
+            msgUntil = GetTime() + 2;
             break;
         case Kind::RAINBOW:
             score += 30;
@@ -246,6 +290,10 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
             break;
 
     }
+
+    // Code by AI: Double the score for food collected while overclock is active.
+    if (GetTime() < overclockUntil)
+        score = scoreBeforeFood + (score - scoreBeforeFood) * 2;
 
     // Generate new food if the map is not full
     if (snakeLen < mapRow * mapCol)
@@ -262,7 +310,7 @@ bool hit(SnakeSeg head, mapObj *map, int mapCol) {
 
 bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
     int mapRow, int mapCol, Dir dir, Food &food,
-    int &score, ColorMode &colorMode) {
+    int &score, ColorMode &colorMode, double &overclockUntil) {
 
     SnakeSeg newHead;
     switch (dir) {
@@ -296,7 +344,8 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
 
     if (snake[0].x == food.x && snake[0].y == food.y) {
         snakeLen++;
-        eatFood(map, mapRow, mapCol, food, snake, snakeLen, score, colorMode);
+        eatFood(map, mapRow, mapCol, food, snake, snakeLen, score, colorMode,
+                overclockUntil);
     }
     return true;
 }
@@ -373,6 +422,7 @@ int main() {
     int mapRow, mapCol, snakeLen = 3;
     Dir snakeDir = Dir::RIGHT;
     int snakeSpeed = 4, speedFrameCnt = -1, score = 0;
+    double overclockUntil = 0;
     mapObj *map = nullptr;
     SnakeSeg *snake = nullptr;
     Food food;
@@ -471,6 +521,7 @@ int main() {
                     // Reset booster effects
                     speedUntil = 0;
                     wandUntil = 0;
+                    overclockUntil = 0;
                     protectUntil = 0;
                     extraLives = 0;
                     waitingTurn = false;
@@ -499,7 +550,9 @@ int main() {
                     waitingTurn = false;
 
                 // Activate or deactivate the speed booster
-                snakeSpeed = GetTime() < speedUntil ? 6 : 4;
+                // Code by AI: Either boost grants +50%; their speed bonuses do not stack.
+                snakeSpeed = (GetTime() < speedUntil ||
+                              GetTime() < overclockUntil) ? 6 : 4;
 
                 // Update snake movement
                 if (!waitingTurn && ++speedFrameCnt >= 60 / snakeSpeed) {
@@ -507,7 +560,8 @@ int main() {
                     speedFrameCnt = 0;
 
                     if (!moveSnake(snake, snakeLen, map,
-                        mapRow, mapCol, snakeDir, food, score, colorMode)) {
+                        mapRow, mapCol, snakeDir, food, score, colorMode,
+                        overclockUntil)) {
 
                         // Handle collision during protection
                         if (GetTime() < protectUntil) {
@@ -532,6 +586,7 @@ int main() {
                             // Clear temporary booster effects
                             speedUntil = 0;
                             wandUntil = 0;
+                            overclockUntil = 0;
 
                             boosterMsg = "Protected! (3s)";
                             msgUntil = protectUntil;
@@ -588,8 +643,10 @@ int main() {
                 if (GetTime() >= protectUntil ||
                     int(GetTime() * 8) % 2 == 0) {
 
+                    // Code by AI: Show overclock visuals only while its timer is active.
                     drawSnake(snake, snakeLen, snakeTex,
-                            mapRow, mapCol, pixelSize, sw, sh, colorMode);
+                            mapRow, mapCol, pixelSize, sw, sh, colorMode,
+                            GetTime() < overclockUntil);
                 }
                 drawFood(food, foodTex, mapRow, mapCol, pixelSize, sw, sh);
                 // Display booster information
