@@ -17,6 +17,17 @@ typedef struct {
     int y;
     Kind kind;
 } Food;
+
+// Code by AI: Store short-lived rainbow particles in game-local state.
+typedef struct {
+    float x;
+    float y;
+    float vx;
+    float vy;
+    double expiresAt;
+    Color color;
+} RainbowParticle;
+
 // Double-headed snake timer
 double wandUntil = 0;
 
@@ -73,11 +84,11 @@ int GetBodyTexture(const SnakeSeg &prev, const SnakeSeg &cur, const SnakeSeg &ne
 }
 
 
-// Code by AI: Render the normal snake or its temporary overclock appearance.
+// Code by AI: Render normal, overclock, and flowing rainbow snake appearances.
 void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
         int mapRow, int mapCol, int pixelSize,
         int screenWidth, int screenHeight, ColorMode colorMode,
-        bool overclockActive) {
+        bool overclockActive, bool rainbowActive) {
 
     Color color;
     switch (colorMode) {
@@ -91,7 +102,7 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
             break;
     }
     // Code by AI: Give the overclocked snake a dark base for its neon circuit pattern.
-    if (overclockActive) color = {8, 12, 10, 255};
+    if (overclockActive && !rainbowActive) color = {8, 12, 10, 255};
 
     float startX = screenWidth / 2 - pixelSize * mapCol / 2.0;
     float startY = screenHeight / 2 - pixelSize * mapRow / 2.0;
@@ -120,7 +131,11 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
                 startY + snake[0].x * pixelSize,
                 (float)pixelSize,
                 (float)pixelSize};
-    DrawTexturePro(tex, src, dest, {0, 0}, 0, color);
+    // Code by AI: Animate the hue by segment index and elapsed time.
+    Color segmentColor = rainbowActive
+        ? ColorFromHSV((float)(GetTime() * 90.0), 0.9f, 1.0f)
+        : color;
+    DrawTexturePro(tex, src, dest, {0, 0}, 0, segmentColor);
 
     for (int i = 1; i < snakeLen - 1; i++) {
         tex = snakeTex[GetBodyTexture(snake[i - 1], snake[i], snake[i + 1])];
@@ -128,7 +143,11 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
                 startY + snake[i].x * pixelSize,
                 (float)pixelSize,
                 (float)pixelSize};
-        DrawTexturePro(tex, src, dest, {0, 0}, 0, color);
+        segmentColor = rainbowActive
+            ? ColorFromHSV((float)(GetTime() * 90.0 +
+                          i * 360.0 / snakeLen), 0.9f, 1.0f)
+            : color;
+        DrawTexturePro(tex, src, dest, {0, 0}, 0, segmentColor);
     }
 
     int end = snakeLen - 1;
@@ -152,9 +171,13 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
             startY + snake[end].x * pixelSize,
             (float)pixelSize,
             (float)pixelSize};
-    // Code by AI: Keep the overclock palette even when double-headed mode is active.
+    // Code by AI: Keep active effects visible, including during double-headed mode.
+    segmentColor = rainbowActive
+        ? ColorFromHSV((float)(GetTime() * 90.0 +
+                      end * 360.0 / snakeLen), 0.9f, 1.0f)
+        : (base == 0 && !overclockActive ? SKYBLUE : color);
     DrawTexturePro(tex, src, dest, {0, 0}, 0,
-                   base == 0 && !overclockActive ? SKYBLUE : color);
+                   segmentColor);
 
     // Code by AI: Overlay neon traces and circuit nodes on each overclocked segment.
     if (overclockActive) {
@@ -205,10 +228,10 @@ Dir crashDir = Dir::RIGHT;
 const char *boosterMsg = "";
 double msgUntil = 0;
 
-// Code by AI: Handle GPU activation and overclock score multipliers with local state.
+// Code by AI: Handle temporary food effects and overclock score multipliers locally.
 void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
     SnakeSeg *snake, int &snakeLen, int &score, ColorMode &colorMode,
-    double &overclockUntil) {
+    double &overclockUntil, double &rainbowUntil) {
 
     // Code by AI: Track this food's score so overclock can double its award.
     int scoreBeforeFood = score;
@@ -284,7 +307,11 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
             msgUntil = GetTime() + 2;
             break;
         case Kind::RAINBOW:
+            // Code by AI: Activate or refresh the ten-second rainbow mode.
             score += 30;
+            rainbowUntil = GetTime() + 10;
+            boosterMsg = "Rainbow Mode! (10s)";
+            msgUntil = GetTime() + 2;
             break;
         default:
             break;
@@ -308,9 +335,11 @@ bool hit(SnakeSeg head, mapObj *map, int mapCol) {
     return map[head.x * mapCol + head.y] == mapObj::WALL || map[head.x * mapCol + head.y] == mapObj::SNAKE;
 }
 
+// Code by AI: Carry local temporary-effect timers into food collection.
 bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
     int mapRow, int mapCol, Dir dir, Food &food,
-    int &score, ColorMode &colorMode, double &overclockUntil) {
+    int &score, ColorMode &colorMode, double &overclockUntil,
+    double &rainbowUntil) {
 
     SnakeSeg newHead;
     switch (dir) {
@@ -345,7 +374,7 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
     if (snake[0].x == food.x && snake[0].y == food.y) {
         snakeLen++;
         eatFood(map, mapRow, mapCol, food, snake, snakeLen, score, colorMode,
-                overclockUntil);
+                overclockUntil, rainbowUntil);
     }
     return true;
 }
@@ -422,7 +451,11 @@ int main() {
     int mapRow, mapCol, snakeLen = 3;
     Dir snakeDir = Dir::RIGHT;
     int snakeSpeed = 4, speedFrameCnt = -1, score = 0;
+    // Code by AI: Keep rainbow timing and particles local to this game session.
     double overclockUntil = 0;
+    double rainbowUntil = 0;
+    RainbowParticle rainbowParticles[64] = {};
+    int nextRainbowParticle = 0;
     mapObj *map = nullptr;
     SnakeSeg *snake = nullptr;
     Food food;
@@ -522,6 +555,11 @@ int main() {
                     speedUntil = 0;
                     wandUntil = 0;
                     overclockUntil = 0;
+                    // Code by AI: Reset rainbow effects when starting a new game.
+                    rainbowUntil = 0;
+                    nextRainbowParticle = 0;
+                    for (int i = 0; i < 64; i++)
+                        rainbowParticles[i].expiresAt = 0;
                     protectUntil = 0;
                     extraLives = 0;
                     waitingTurn = false;
@@ -533,6 +571,16 @@ int main() {
                 }
                 break;
             case Status::RUNNING:
+
+                // Code by AI: Advance live rainbow particles independently of snake ticks.
+                for (int i = 0; i < 64; i++) {
+                    if (GetTime() < rainbowParticles[i].expiresAt) {
+                        float delta = GetFrameTime();
+                        rainbowParticles[i].x += rainbowParticles[i].vx * delta;
+                        rainbowParticles[i].y += rainbowParticles[i].vy * delta;
+                        rainbowParticles[i].vy += 24.0f * delta;
+                    }
+                }
 
                 // Switch the controlled head during double-headed mode
                 if (GetTime() < wandUntil && IsKeyPressed(KEY_E)) {
@@ -559,9 +607,10 @@ int main() {
 
                     speedFrameCnt = 0;
 
+                    // Code by AI: Pass both temporary-effect timers into food collection.
                     if (!moveSnake(snake, snakeLen, map,
                         mapRow, mapCol, snakeDir, food, score, colorMode,
-                        overclockUntil)) {
+                        overclockUntil, rainbowUntil)) {
 
                         // Handle collision during protection
                         if (GetTime() < protectUntil) {
@@ -587,6 +636,8 @@ int main() {
                             speedUntil = 0;
                             wandUntil = 0;
                             overclockUntil = 0;
+                            // Code by AI: End rainbow mode with the other temporary effects.
+                            rainbowUntil = 0;
 
                             boosterMsg = "Protected! (3s)";
                             msgUntil = protectUntil;
@@ -596,8 +647,28 @@ int main() {
                         else {
                             status = Status::GAME_OVER;
                         }
-                    } else if (snakeLen == mapRow * mapCol) {
-                        status = Status::GAME_OVER;
+                    } else {
+                        // Code by AI: Emit colored particles behind every rainbow-mode movement.
+                        if (GetTime() < rainbowUntil) {
+                            float mapStartX = sw / 2.0f - pixelSize * mapCol / 2.0f;
+                            float mapStartY = sh / 2.0f - pixelSize * mapRow / 2.0f;
+                            SnakeSeg tail = snake[snakeLen - 1];
+                            for (int i = 0; i < 3; i++) {
+                                RainbowParticle &particle =
+                                    rainbowParticles[nextRainbowParticle];
+                                nextRainbowParticle =
+                                    (nextRainbowParticle + 1) % 64;
+                                particle.x = mapStartX + (tail.y + 0.5f) * pixelSize;
+                                particle.y = mapStartY + (tail.x + 0.5f) * pixelSize;
+                                particle.vx = (rand() % 161 - 80) * ratio;
+                                particle.vy = (rand() % 161 - 80) * ratio - 25.0f * ratio;
+                                particle.expiresAt = GetTime() + 0.65;
+                                particle.color = ColorFromHSV(
+                                    (float)(rand() % 360), 0.9f, 1.0f);
+                            }
+                        }
+                        if (snakeLen == mapRow * mapCol)
+                            status = Status::GAME_OVER;
                     }
                 }
 
@@ -643,10 +714,21 @@ int main() {
                 if (GetTime() >= protectUntil ||
                     int(GetTime() * 8) % 2 == 0) {
 
-                    // Code by AI: Show overclock visuals only while its timer is active.
+                    // Code by AI: Show temporary visuals only while their timers are active.
                     drawSnake(snake, snakeLen, snakeTex,
                             mapRow, mapCol, pixelSize, sw, sh, colorMode,
-                            GetTime() < overclockUntil);
+                            GetTime() < overclockUntil,
+                            GetTime() < rainbowUntil);
+                }
+                // Code by AI: Fade out the rainbow particles as they travel away from the snake.
+                for (int i = 0; i < 64; i++) {
+                    double remaining = rainbowParticles[i].expiresAt - GetTime();
+                    if (remaining > 0) {
+                        Color particleColor = rainbowParticles[i].color;
+                        particleColor.a = (unsigned char)(255 * remaining / 0.65);
+                        DrawCircleV({rainbowParticles[i].x, rainbowParticles[i].y},
+                                    3.5f * ratio, particleColor);
+                    }
                 }
                 drawFood(food, foodTex, mapRow, mapCol, pixelSize, sw, sh);
                 // Display booster information
