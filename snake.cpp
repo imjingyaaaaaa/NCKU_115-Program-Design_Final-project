@@ -259,6 +259,8 @@ int main() {
     Button howToPlayBtn("resources/howToPlay.png");
     Button exitBtn("resources/exit.png");
     Button doneBtn("resources/done.png");
+    Button restartBtn("resources/restart.png");
+    Button mainBtn("resources/mainMenu.png");
     TextBox rowBox(375, 140, 2, true);
     TextBox colBox(350, 85, 2, true);
 
@@ -291,6 +293,8 @@ int main() {
     howToPlayBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
     exitBtn.init(screenWidth / 2 - 150, screenHeight / 2 + 100);
     doneBtn.init(screenWidth - 350, screenHeight - 150);
+    restartBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 200);
+    mainBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
     srand((unsigned int)time(NULL));
 
     while (!WindowShouldClose() && status != Status::QUIT) {
@@ -382,6 +386,10 @@ int main() {
                 map = nullptr;
                 if (snake != nullptr) delete[] snake;
                 snake = nullptr;
+                if (restartBtn.handle(ratio)) status = Status::INPUT_GRID_SIZE;
+                if (mainBtn.handle(ratio)) status = Status::START;
+                if (exitBtn.handle(ratio)) status = Status::QUIT;
+
                 break;
             default:
                 break;
@@ -438,7 +446,11 @@ int main() {
             }
             
             case Status::GAME_OVER:
-                DrawText("Game Over", 300 * ratio, 200 * ratio, 30 * ratio, BLACK);
+                DrawText("Game over!", 10 * ratio, 10 * ratio, 24 * ratio, BLACK);
+                DrawText(TextFormat("score: %d", score), 10 * ratio, 35 * ratio, 24 * ratio, BLACK);
+                restartBtn.render(ratio);
+                mainBtn.render(ratio);
+                exitBtn.render(ratio);
                 break;
             default:
                 break;
@@ -450,6 +462,8 @@ int main() {
     howToPlayBtn.unloadTex();
     exitBtn.unloadTex();
     doneBtn.unloadTex();
+    restartBtn.unloadTex();
+    mainBtn.unloadTex();
     for (int i = 0; i < 14; i++) UnloadTexture(snakeTex[i]);
     UnloadTexture(apple);
     if (map != nullptr) delete[] map;
