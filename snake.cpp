@@ -87,7 +87,7 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14], int mapRow
                 startY + snake[0].x * pixelSize,
                 (float)pixelSize,
                 (float)pixelSize};
-    DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
+    DrawTexturePro(tex, src, dest, {0, 0}, 0, GREEN);
 
     for (int i = 1; i < snakeLen - 1; i++) {
         tex = snakeTex[GetBodyTexture(snake[i - 1], snake[i], snake[i + 1])];
@@ -95,7 +95,7 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14], int mapRow
                 startY + snake[i].x * pixelSize,
                 (float)pixelSize,
                 (float)pixelSize};
-        DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
+        DrawTexturePro(tex, src, dest, {0, 0}, 0, GREEN);
     }
 
     int end = snakeLen - 1;
@@ -120,7 +120,7 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14], int mapRow
             (float)pixelSize,
             (float)pixelSize};
     DrawTexturePro(tex, src, dest, {0, 0}, 0,
-                   base == 0 ? SKYBLUE : WHITE);
+                   base == 0 ? SKYBLUE : GREEN);
 }
 
 void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
@@ -218,6 +218,8 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
             }
             break;
         }
+        case Kind::GRAPE:
+            score += 20;
         default:
             break;
 
