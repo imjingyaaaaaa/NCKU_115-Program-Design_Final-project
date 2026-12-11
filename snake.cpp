@@ -73,7 +73,21 @@ int GetBodyTexture(const SnakeSeg &prev, const SnakeSeg &cur, const SnakeSeg &ne
 }
 
 
-void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14], int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
+void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
+        int mapRow, int mapCol, int pixelSize,
+        int screenWidth, int screenHeight, ColorMode colorMode) {
+
+    Color color;
+    switch (colorMode) {
+        case ColorMode::NORMAL:
+            color = GREEN;
+            break;
+        case ColorMode::GRAPE:
+            color = VIOLET;
+            break;
+        default:
+            break;
+    }
     float startX = screenWidth / 2 - pixelSize * mapCol / 2.0;
     float startY = screenHeight / 2 - pixelSize * mapRow / 2.0;
 
@@ -87,7 +101,7 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14], int mapRow
                 startY + snake[0].x * pixelSize,
                 (float)pixelSize,
                 (float)pixelSize};
-    DrawTexturePro(tex, src, dest, {0, 0}, 0, GREEN);
+    DrawTexturePro(tex, src, dest, {0, 0}, 0, color);
 
     for (int i = 1; i < snakeLen - 1; i++) {
         tex = snakeTex[GetBodyTexture(snake[i - 1], snake[i], snake[i + 1])];
@@ -95,7 +109,7 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14], int mapRow
                 startY + snake[i].x * pixelSize,
                 (float)pixelSize,
                 (float)pixelSize};
-        DrawTexturePro(tex, src, dest, {0, 0}, 0, GREEN);
+        DrawTexturePro(tex, src, dest, {0, 0}, 0, color);
     }
 
     int end = snakeLen - 1;
@@ -120,7 +134,7 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14], int mapRow
             (float)pixelSize,
             (float)pixelSize};
     DrawTexturePro(tex, src, dest, {0, 0}, 0,
-                   base == 0 ? SKYBLUE : GREEN);
+                   base == 0 ? SKYBLUE : color);
 }
 
 void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
@@ -131,19 +145,16 @@ void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
         y = rand() % mapCol;
     } while (map[x * mapCol + y] != mapObj::EMPTY);
 
-    // Spawn Mystery Box 20%, Magic Wand 10%, GPU Chip 10%, Apple 70%
-    if (chance < 2) {
-        food = {x, y, Kind::MYSTERY};
-    }
-    else if (chance == 2) {
-        food = {x, y, Kind::WAND};
-    }
-    else if (chance == 3) {
-        food = {x, y, Kind::GPU};
-    }
-    else {
-        food = {x, y, Kind::APPLE};
-    }
+    // Spawn Mystery Box 20%, Magic Wand 10%, GPU Chip 10%,
+    // Diamond 10%, Grape 10%, Rainbow 10% and Apple 30%
+    if (chance < 2) food = {x, y, Kind::MYSTERY};
+    else if (chance == 2) food = {x, y, Kind::WAND};
+    else if (chance == 3) food = {x, y, Kind::GPU};
+    else if (chance == 4) food = {x, y, Kind::DIAMOND};
+    else if (chance == 5) food = {x, y, Kind::GRAPE};
+    else if (chance == 6) food = {x, y, Kind::RAINBOW};
+    else food = {x, y, Kind::APPLE};
+
     map[food.x * mapCol + food.y] = mapObj::FOOD;
 }
 
@@ -159,7 +170,7 @@ const char *boosterMsg = "";
 double msgUntil = 0;
 
 void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
-    SnakeSeg *snake, int &snakeLen, int &score) {
+    SnakeSeg *snake, int &snakeLen, int &score, ColorMode &colorMode) {
 
     switch (food.kind) {
         case Kind::APPLE:
@@ -220,6 +231,17 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
         }
         case Kind::GRAPE:
             score += 20;
+            colorMode = ColorMode::GRAPE;
+            break;
+        case Kind::DIAMOND:
+            score += 100;
+            break;
+        case Kind::GPU:
+            score += 50;
+            break;
+        case Kind::RAINBOW:
+            score += 30;
+            break;
         default:
             break;
 
@@ -238,7 +260,10 @@ bool hit(SnakeSeg head, mapObj *map, int mapCol) {
     return map[head.x * mapCol + head.y] == mapObj::WALL || map[head.x * mapCol + head.y] == mapObj::SNAKE;
 }
 
-bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map, int mapRow, int mapCol, Dir dir, Food &food, int &score) {
+bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
+    int mapRow, int mapCol, Dir dir, Food &food,
+    int &score, ColorMode &colorMode) {
+
     SnakeSeg newHead;
     switch (dir) {
         case Dir::UP:
@@ -271,7 +296,7 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map, int mapRow, int mapC
 
     if (snake[0].x == food.x && snake[0].y == food.y) {
         snakeLen++;
-        eatFood(map, mapRow, mapCol, food, snake, snakeLen, score);
+        eatFood(map, mapRow, mapCol, food, snake, snakeLen, score, colorMode);
     }
     return true;
 }
@@ -351,6 +376,7 @@ int main() {
     mapObj *map = nullptr;
     SnakeSeg *snake = nullptr;
     Food food;
+    ColorMode colorMode = ColorMode::NORMAL;
 
     Status status = Status::START;
     Button startBtn("resources/startButton.png");
@@ -451,6 +477,7 @@ int main() {
                     msgUntil = 0;
 
                     foodRand(map, mapRow, mapCol, food);
+                    colorMode = ColorMode::NORMAL;
                     status = Status::RUNNING;
                 }
                 break;
@@ -480,7 +507,7 @@ int main() {
                     speedFrameCnt = 0;
 
                     if (!moveSnake(snake, snakeLen, map,
-                        mapRow, mapCol, snakeDir, food, score)) {
+                        mapRow, mapCol, snakeDir, food, score, colorMode)) {
 
                         // Handle collision during protection
                         if (GetTime() < protectUntil) {
@@ -562,7 +589,7 @@ int main() {
                     int(GetTime() * 8) % 2 == 0) {
 
                     drawSnake(snake, snakeLen, snakeTex,
-                            mapRow, mapCol, pixelSize, sw, sh);
+                            mapRow, mapCol, pixelSize, sw, sh, colorMode);
                 }
                 drawFood(food, foodTex, mapRow, mapCol, pixelSize, sw, sh);
                 // Display booster information

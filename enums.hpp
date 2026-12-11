@@ -13,8 +13,8 @@ constexpr int operator|(Dir d1, Dir d2) {
 
 enum class Kind : int {
     // Type          Chance
-    APPLE,        // 20%
-    GRAPE,        // 20%
+    APPLE,        // 30%
+    GRAPE,        // 10%
     RAINBOW,      // 10%
     MYSTERY,      // 20%
     GPU,          // 10%
@@ -37,7 +37,6 @@ enum class Status : int {
     GAME_OVER,
     HOW_TO_PLAY,
     QUIT
-    // ...
 };
 
 enum class mapObj : int {
@@ -45,4 +44,11 @@ enum class mapObj : int {
     WALL,
     SNAKE,
     FOOD,
+};
+
+enum class ColorMode : int {
+    NORMAL,
+    GRAPE,
+    RAINBOW,
+    OVERCLOCK
 };
