@@ -756,13 +756,13 @@ int main() {
                 }
 
                 string scoreText = TextFormat("Score: %d", score);
-                DrawText(scoreText.c_str(), sw - MeasureText(scoreText.c_str(), 20 * ratio) - 10 * ratio, 10 * ratio, 20 * ratio, BLACK);
+                DrawText(scoreText.c_str(), sw - MeasureText(scoreText.c_str(), 20 * ratio) - 8 * ratio, 8 * ratio, 20 * ratio, DARKBLUE);
                 break;
             }
             
             case Status::GAME_OVER:
-                DrawText("Game over!", 10 * ratio, 10 * ratio, 24 * ratio, BLACK);
-                DrawText(TextFormat("score: %d", score), 10 * ratio, 35 * ratio, 24 * ratio, BLACK);
+                DrawText("Game over!", 8 * ratio, 8 * ratio, 24 * ratio, BLACK);
+                DrawText(TextFormat("score: %d", score), 8 * ratio, 35 * ratio, 20 * ratio, BLACK);
                 restartBtn.render(ratio);
                 mainBtn.render(ratio);
                 exitBtn.render(ratio);
