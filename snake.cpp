@@ -16,6 +16,7 @@ typedef struct {
     int x;
     int y;
     Kind kind;
+    int blocking; // same definition as enum Dir
 } Food;
 
 // Code by AI: Store short-lived rainbow particles in game-local state.
@@ -196,6 +197,7 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
     }
 }
 
+
 void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
     int x = -1, y = -1;
     int chance = rand() % 10;
@@ -203,7 +205,7 @@ void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
         x = rand() % mapRow;
         y = rand() % mapCol;
     } while (map[x * mapCol + y] != mapObj::EMPTY);
-
+    
     // Spawn Mystery Box 20%, Magic Wand 10%, GPU Chip 10%,
     // Diamond 10%, Grape 10%, Rainbow 10% and Apple 30%
     if (chance < 2) food = {x, y, Kind::MYSTERY};
@@ -213,6 +215,11 @@ void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
     else if (chance == 5) food = {x, y, Kind::GRAPE};
     else if (chance == 6) food = {x, y, Kind::RAINBOW};
     else food = {x, y, Kind::APPLE};
+
+    // 75% of blocking if the food is not at the edge of the map
+    bool block = (0 < x && x < mapRow - 1 && 0 < y && y < mapCol - 1) && (rand() % 100 < 75);
+    if (block) food.blocking = rand() % 14 + 1;
+    else food.blocking = 0;
 
     map[food.x * mapCol + food.y] = mapObj::FOOD;
 }
@@ -233,6 +240,7 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
     SnakeSeg *snake, int &snakeLen, int &score, ColorMode &colorMode,
     double &overclockUntil, double &rainbowUntil) {
 
+    food.blocking = 0;
     // Code by AI: Track this food's score so overclock can double its award.
     int scoreBeforeFood = score;
     switch (food.kind) {
@@ -335,6 +343,7 @@ bool hit(SnakeSeg head, mapObj *map, int mapCol) {
     return map[head.x * mapCol + head.y] == mapObj::WALL || map[head.x * mapCol + head.y] == mapObj::SNAKE;
 }
 
+
 // Code by AI: Carry local temporary-effect timers into food collection.
 bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
     int mapRow, int mapCol, Dir dir, Food &food,
@@ -357,7 +366,12 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
             break;
     }
 
-    if (!insideMap(newHead, mapRow, mapCol) || hit(newHead, map, mapCol)) {
+    if (!insideMap(newHead, mapRow, mapCol) || hit(newHead, map, mapCol)
+        || (newHead.x == food.x && newHead.y == food.y && 
+            ((dir == Dir::UP && (food.blocking & static_cast<int>(Dir::DOWN)))
+          || (dir == Dir::DOWN && (food.blocking & static_cast<int>(Dir::UP)))
+          || (dir == Dir::LEFT && (food.blocking & static_cast<int>(Dir::RIGHT)))
+          || (dir == Dir::RIGHT && (food.blocking & static_cast<int>(Dir::LEFT)))))) {
         return false;
     }
 
@@ -379,17 +393,35 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
     return true;
 }
 
-void drawFood(Food food, Texture2D foodTex[7], int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
-    float startX = screenWidth / 2 - pixelSize * mapCol / 2.0;
-    float startY = screenHeight / 2 - pixelSize * mapRow / 2.0;
+void drawFood(Food food, Texture2D foodTex[7], int mapRow, int mapCol, int pixelSize, float ratio, int screenWidth, int screenHeight) {
+    float startX = screenWidth / 2 - pixelSize * mapCol / 2.0 + food.y * pixelSize;
+    float startY = screenHeight / 2 - pixelSize * mapRow / 2.0 + food.x * pixelSize;
     Texture2D tex = foodTex[static_cast <int> (food.kind)];
     Rectangle src = {0, 0, (float)tex.width, (float)tex.height},
-        dest = {startX + food.y * pixelSize,
-                startY + food.x * pixelSize,
-                (float)pixelSize,
-                (float)pixelSize};
+              dest = {startX, startY, (float)pixelSize, (float)pixelSize};
 
     DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
+    
+    if (food.blocking & static_cast<int>(Dir::UP)) {
+        DrawLineEx((Vector2){startX, startY},
+                   (Vector2){startX + pixelSize, startY},
+                   4 * ratio, BROWN);
+    }
+    if (food.blocking & static_cast<int>(Dir::DOWN)) {
+        DrawLineEx((Vector2){startX, startY + pixelSize},
+                   (Vector2){startX + pixelSize, startY + pixelSize},
+                   4 * ratio, BROWN);
+    }
+    if (food.blocking & static_cast<int>(Dir::LEFT)) {
+        DrawLineEx((Vector2){startX, startY},
+                   (Vector2){startX, startY + pixelSize},
+                   4 * ratio, BROWN);
+    }
+    if (food.blocking & static_cast<int>(Dir::RIGHT)) {
+        DrawLineEx((Vector2) {startX + pixelSize, startY},
+                   (Vector2) {startX + pixelSize, startY + pixelSize},
+                   4 * ratio, BROWN);
+    }
 }
 
 
@@ -730,7 +762,7 @@ int main() {
                                     3.5f * ratio, particleColor);
                     }
                 }
-                drawFood(food, foodTex, mapRow, mapCol, pixelSize, sw, sh);
+                drawFood(food, foodTex, mapRow, mapCol, pixelSize, ratio, sw, sh);
                 // Display booster information
                 DrawText(
                     TextFormat("Lives: %d  Speed: %d  %s",
