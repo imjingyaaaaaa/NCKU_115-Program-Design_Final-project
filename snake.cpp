@@ -402,25 +402,27 @@ void drawFood(Food food, Texture2D foodTex[7], int mapRow, int mapCol, int pixel
 
     DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
     
+    float thickness = 4 * ratio;
+
     if (food.blocking & static_cast<int>(Dir::UP)) {
-        DrawLineEx((Vector2){startX, startY},
-                   (Vector2){startX + pixelSize, startY},
-                   4 * ratio, BROWN);
+        DrawLineEx((Vector2){startX - thickness / 2, startY},
+                   (Vector2){startX + pixelSize + thickness / 2, startY},
+                   thickness, BROWN);
     }
     if (food.blocking & static_cast<int>(Dir::DOWN)) {
-        DrawLineEx((Vector2){startX, startY + pixelSize},
-                   (Vector2){startX + pixelSize, startY + pixelSize},
-                   4 * ratio, BROWN);
+        DrawLineEx((Vector2){startX - thickness / 2, startY + pixelSize},
+                   (Vector2){startX + pixelSize + thickness / 2, startY + pixelSize},
+                   thickness, BROWN);
     }
     if (food.blocking & static_cast<int>(Dir::LEFT)) {
-        DrawLineEx((Vector2){startX, startY},
-                   (Vector2){startX, startY + pixelSize},
-                   4 * ratio, BROWN);
+        DrawLineEx((Vector2){startX, startY - thickness / 2},
+                   (Vector2){startX, startY + pixelSize + thickness / 2},
+                   thickness, BROWN);
     }
     if (food.blocking & static_cast<int>(Dir::RIGHT)) {
-        DrawLineEx((Vector2) {startX + pixelSize, startY},
-                   (Vector2) {startX + pixelSize, startY + pixelSize},
-                   4 * ratio, BROWN);
+        DrawLineEx((Vector2) {startX + pixelSize, startY - thickness / 2},
+                   (Vector2) {startX + pixelSize, startY + pixelSize + thickness / 2},
+                   thickness, BROWN);
     }
 }
 
