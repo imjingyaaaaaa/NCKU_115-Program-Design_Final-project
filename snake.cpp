@@ -543,6 +543,11 @@ int main() {
     doneBtn.init(screenWidth - 350, screenHeight - 150);
     restartBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 200);
     mainBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
+    
+    InitAudioDevice();
+    Sound btnPressed = LoadSound("resources/button_pressed.mp3");
+    Sound foodEaten;
+
     srand((unsigned int)time(NULL));
 
     while (!WindowShouldClose() && status != Status::QUIT) {
@@ -556,9 +561,18 @@ int main() {
 
         switch (status) {
             case Status::START:
-                if (startBtn.handle(ratio)) status = Status::INPUT_GRID_SIZE;
-                if (howToPlayBtn.handle(ratio)) status = Status::HOW_TO_PLAY;
-                if (exitBtn.handle(ratio)) status = Status::QUIT;
+                if (startBtn.handle(ratio)) {
+                    PlaySound(btnPressed);
+                    status = Status::INPUT_GRID_SIZE;
+                }
+                if (howToPlayBtn.handle(ratio)) {
+                    PlaySound(btnPressed);
+                    status = Status::HOW_TO_PLAY;
+                }
+                if (exitBtn.handle(ratio)) {
+                    PlaySound(btnPressed);
+                    status = Status::QUIT;
+                }
                 break;
             case Status::INPUT_GRID_SIZE:
                 rowBox.handle(ratio);
@@ -601,6 +615,7 @@ int main() {
 
                     foodRand(map, mapRow, mapCol, food);
                     colorMode = ColorMode::NORMAL;
+                    PlaySound(btnPressed);
                     status = Status::RUNNING;
                 }
                 break;
@@ -716,9 +731,18 @@ int main() {
                 map = nullptr;
                 if (snake != nullptr) delete[] snake;
                 snake = nullptr;
-                if (restartBtn.handle(ratio)) status = Status::INPUT_GRID_SIZE;
-                if (mainBtn.handle(ratio)) status = Status::START;
-                if (exitBtn.handle(ratio)) status = Status::QUIT;
+                if (restartBtn.handle(ratio)) {
+                    PlaySound(btnPressed);
+                    status = Status::INPUT_GRID_SIZE;
+                }
+                if (mainBtn.handle(ratio)) {
+                    PlaySound(btnPressed);
+                    status = Status::START;
+                }
+                if (exitBtn.handle(ratio)) {
+                    PlaySound(btnPressed);
+                    status = Status::QUIT;
+                }
 
                 break;
             default:
@@ -817,6 +841,8 @@ int main() {
     for (int i = 0; i < 7; i++) UnloadTexture(foodTex[i]);
     if (map != nullptr) delete[] map;
     if (snake != nullptr) delete[] snake;
+    UnloadSound(btnPressed);
+    CloseAudioDevice();
     CloseWindow();
     return 0;
 }
