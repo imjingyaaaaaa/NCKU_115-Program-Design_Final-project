@@ -630,27 +630,27 @@ void drawFood(Food food, Texture2D foodTex[7], int mapRow, int mapCol, int pixel
 
     DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
     
-    float thickness = 4 * ratio;
+    float thickness = 6 * ratio;
 
     if (food.blocking & static_cast<int>(Dir::UP)) {
         DrawLineEx((Vector2){startX - thickness / 2, startY},
                    (Vector2){startX + pixelSize + thickness / 2, startY},
-                   thickness, BROWN);
+                   thickness, PINK);
     }
     if (food.blocking & static_cast<int>(Dir::DOWN)) {
         DrawLineEx((Vector2){startX - thickness / 2, startY + pixelSize},
                    (Vector2){startX + pixelSize + thickness / 2, startY + pixelSize},
-                   thickness, BROWN);
+                   thickness, PINK);
     }
     if (food.blocking & static_cast<int>(Dir::LEFT)) {
         DrawLineEx((Vector2){startX, startY - thickness / 2},
                    (Vector2){startX, startY + pixelSize + thickness / 2},
-                   thickness, BROWN);
+                   thickness, PINK);
     }
     if (food.blocking & static_cast<int>(Dir::RIGHT)) {
-        DrawLineEx((Vector2) {startX + pixelSize, startY - thickness / 2},
-                   (Vector2) {startX + pixelSize, startY + pixelSize + thickness / 2},
-                   thickness, BROWN);
+        DrawLineEx((Vector2){startX + pixelSize, startY - thickness / 2},
+                   (Vector2){startX + pixelSize, startY + pixelSize + thickness / 2},
+                   thickness, PINK);
     }
 }
 
@@ -712,6 +712,7 @@ int main() {
     int pixelSize = 25;
     int mapRow, mapCol, snakeLen = 3;
     Dir snakeDir = Dir::RIGHT;
+    bool turnQueued = false;
     int snakeSpeed = 4, speedFrameCnt = -1, score = 0;
     // Code by AI: Keep rainbow timing and particles local to this game session.
     double overclockUntil = 0;
@@ -823,6 +824,7 @@ int main() {
 
                     snakeLen = 3;
                     snakeDir = Dir::RIGHT;
+                    turnQueued = false;
                     snakeSpeed = 4;
                     speedFrameCnt = 0;
                     score = 0;
@@ -897,6 +899,7 @@ int main() {
                 if (!waitingTurn && ++speedFrameCnt >= 60 / snakeSpeed) {
 
                     speedFrameCnt = 0;
+                    turnQueued = false;
 
                     // Code by AI: Pass both temporary-effect timers into food collection.
                     if (!moveSnake(snake, snakeLen, map,
@@ -965,10 +968,22 @@ int main() {
                     }
                 }
 
-                if (IsKeyDown(KEY_W) && snakeDir != Dir::DOWN) snakeDir = Dir::UP;
-                if (IsKeyDown(KEY_A) && snakeDir != Dir::RIGHT) snakeDir = Dir::LEFT;
-                if (IsKeyDown(KEY_S) && snakeDir != Dir::UP) snakeDir = Dir::DOWN;
-                if (IsKeyDown(KEY_D) && snakeDir != Dir::LEFT) snakeDir = Dir::RIGHT;
+                // Code by GitHub Copilot (GPT-6 Luna): Fix the bug where quickly pressing two keys to turn back causes game over
+                if (!turnQueued) {
+                    if (IsKeyPressed(KEY_W) && snakeDir != Dir::DOWN) {
+                        snakeDir = Dir::UP;
+                        turnQueued = true;
+                    } else if (IsKeyPressed(KEY_A) && snakeDir != Dir::RIGHT) {
+                        snakeDir = Dir::LEFT;
+                        turnQueued = true;
+                    } else if (IsKeyPressed(KEY_S) && snakeDir != Dir::UP) {
+                        snakeDir = Dir::DOWN;
+                        turnQueued = true;
+                    } else if (IsKeyPressed(KEY_D) && snakeDir != Dir::LEFT) {
+                        snakeDir = Dir::RIGHT;
+                        turnQueued = true;
+                    }
+                }
                 break;
             case Status::GAME_OVER:
                 if (map != nullptr) delete[] map;
