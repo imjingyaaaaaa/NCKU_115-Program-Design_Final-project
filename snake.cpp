@@ -132,6 +132,25 @@ void drawSnake(SnakeSeg *snake, int snakeLen, Texture2D snakeTex[14],
     }
 
     Texture2D tex;
+    for (int i = 1; i < snakeLen; i++) {
+    SnakeSeg a = snake[i - 1];
+    SnakeSeg b = snake[i];
+
+    if (a.x == b.x || a.y == b.y)
+        continue;
+
+    DrawLineEx(
+        {startX + (a.y + 0.5f) * pixelSize,
+         startY + (a.x + 0.5f) * pixelSize},
+
+        {startX + (b.y + 0.5f) * pixelSize,
+         startY + (b.x + 0.5f) * pixelSize},
+
+        pixelSize * 0.55f,
+        color
+    );
+    }
+    
     if (snake[1].x - snake[0].x == 1) tex = snakeTex[0];
     else if (snake[1].x - snake[0].x == -1) tex = snakeTex[1];
     else if (snake[1].y - snake[0].y == 1) tex = snakeTex[2];
@@ -569,13 +588,38 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
             break;
     }
 
-    if (!insideMap(newHead, mapRow, mapCol) || hit(newHead, map, mapCol)
-        || (newHead.x == food.x && newHead.y == food.y && 
-            ((dir == Dir::UP && (food.blocking & static_cast<int>(Dir::DOWN)))
-          || (dir == Dir::DOWN && (food.blocking & static_cast<int>(Dir::UP)))
-          || (dir == Dir::LEFT && (food.blocking & static_cast<int>(Dir::RIGHT)))
-          || (dir == Dir::RIGHT && (food.blocking & static_cast<int>(Dir::LEFT)))))) {
-        
+    // Code by AI: Allow diagonal movement during GPU overclock.
+        int dr = IsKeyDown(KEY_S) - IsKeyDown(KEY_W);
+        int dc = IsKeyDown(KEY_D) - IsKeyDown(KEY_A);
+
+        bool diagonal = GetTime() < overclockUntil && dr && dc;
+
+        if (diagonal) {
+            newHead = {snake[0].x + dr, snake[0].y + dc};
+        }
+
+        // Check the direction of entry
+        int entry = 0;
+
+        if (newHead.x < snake[0].x)
+            entry |= static_cast<int>(Dir::DOWN);
+
+        if (newHead.x > snake[0].x)
+            entry |= static_cast<int>(Dir::UP);
+
+        if (newHead.y < snake[0].y)
+            entry |= static_cast<int>(Dir::RIGHT);
+
+        if (newHead.y > snake[0].y)
+            entry |= static_cast<int>(Dir::LEFT);
+
+        // Check collision and prevent diagonal corner cutting
+        if (!insideMap(newHead, mapRow, mapCol) ||
+            hit(newHead, map, mapCol) ||
+            (diagonal && (hit({newHead.x, snake[0].y}, map, mapCol) ||
+                        hit({snake[0].x, newHead.y}, map, mapCol))) ||
+            (newHead.x == food.x && newHead.y == food.y &&
+            (food.blocking & entry))) {
         tongueLocked = false;
         tongueUntil = 0;
         return false;
