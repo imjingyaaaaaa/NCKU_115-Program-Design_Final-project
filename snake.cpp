@@ -17,6 +17,8 @@ typedef struct {
     int y;
     Kind kind;
     int blocking; // same definition as enum Dir
+    int escapes;
+    int waitSteps;
 } Food;
 
 // Code by AI: Store short-lived rainbow particles in game-local state.
@@ -343,6 +345,83 @@ bool hit(SnakeSeg head, mapObj *map, int mapCol) {
     return map[head.x * mapCol + head.y] == mapObj::WALL || map[head.x * mapCol + head.y] == mapObj::SNAKE;
 }
 
+// Allow food to escape when the snake approaches
+void fleeFood(Food &food, SnakeSeg head,
+              mapObj *map, int rows, int cols) {
+
+    // Limit each food to two escapes
+    if (food.escapes >= 2) return;
+
+    // Wait before escaping again
+    if (food.waitSteps > 0) {
+        food.waitSteps--;
+        return;
+    }
+
+    int a = food.x - head.x;
+    int b = food.y - head.y;
+
+    // Only escape when the snake is nearby
+    if (max(abs(a), abs(b)) > 2) return;
+
+    SnakeSeg choices[8];
+    int count = 0;
+
+    // Check all eight directions
+    for (int dx = -1; dx <= 1; dx++) {
+        for (int dy = -1; dy <= 1; dy++) {
+
+            if (dx == 0 && dy == 0) continue;
+
+            SnakeSeg next = {
+                food.x + dx,
+                food.y + dy
+            };
+
+            if (!insideMap(next, rows, cols))
+                continue;
+
+            if (map[next.x * cols + next.y] != mapObj::EMPTY)
+                continue;
+
+            // Prevent diagonal movement through obstacles
+            if (dx != 0 && dy != 0) {
+                if (map[(food.x + dx) * cols + food.y] != mapObj::EMPTY ||
+                    map[food.x * cols + food.y + dy] != mapObj::EMPTY)
+                    continue;
+            }
+
+            int u = a + dx;
+            int v = b + dy;
+
+            // Only move farther away from the snake
+            if (u*u + v*v <= a*a + b*b)
+                continue;
+
+            choices[count++] = next;
+        }
+    }
+
+    if (count == 0) return;
+
+    // Randomly select an escape direction
+    SnakeSeg target = choices[rand() % count];
+
+    map[food.x * cols + food.y] = mapObj::EMPTY;
+
+    food.x = target.x;
+    food.y = target.y;
+
+    // Remove barriers when reaching the map boundary
+    if (food.x == 0 || food.x == rows - 1 ||
+        food.y == 0 || food.y == cols - 1)
+        food.blocking = 0;
+
+    map[food.x * cols + food.y] = mapObj::FOOD;
+
+    food.escapes++;
+    food.waitSteps = 2;
+}
 
 // Code by AI: Carry local temporary-effect timers into food collection.
 bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
@@ -390,6 +469,11 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
         eatFood(map, mapRow, mapCol, food, snake, snakeLen, score, colorMode,
                 overclockUntil, rainbowUntil);
     }
+    else {
+    // Move food away from the snake
+    fleeFood(food, snake[0], map, mapRow, mapCol);
+    }
+    
     return true;
 }
 
