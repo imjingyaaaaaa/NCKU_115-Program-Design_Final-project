@@ -33,6 +33,9 @@ typedef struct {
 
 // Double-headed snake timer
 double wandUntil = 0;
+// Tongue grab variables
+double tongueUntil = 0;
+SnakeSeg tongueTip = {};
 
 void drawMap(int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
     float startX = screenWidth / 2 - pixelSize * mapCol / 2.0;
@@ -454,6 +457,52 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
         return false;
     }
 
+    // Activate tongue grab during overclock mode
+if (GetTime() < overclockUntil && IsKeyDown(KEY_F)) {
+
+    // Calculate movement direction
+    int dx = newHead.x - snake[0].x;
+    int dy = newHead.y - snake[0].y;
+
+    // Check food barriers
+    bool blocked =
+        (dx < 0 && (food.blocking & int(Dir::DOWN))) ||
+        (dx > 0 && (food.blocking & int(Dir::UP))) ||
+        (dy < 0 && (food.blocking & int(Dir::RIGHT))) ||
+        (dy > 0 && (food.blocking & int(Dir::LEFT)));
+
+    // Search for food within three cells
+    for (int i = 2; !blocked && i <= 3; i++) {
+
+        SnakeSeg tip = {
+            snake[0].x + dx * i,
+            snake[0].y + dy * i
+        };
+
+        // Prevent grabbing through obstacles
+        if (!insideMap(tip, mapRow, mapCol) ||
+            hit(tip, map, mapCol))
+            break;
+
+        if (tip.x != food.x || tip.y != food.y)
+            continue;
+
+        // Record tongue position and duration
+        tongueTip = tip;
+        tongueUntil = GetTime() + 0.14;
+
+        // Move food toward the snake
+        map[food.x * mapCol + food.y] = mapObj::EMPTY;
+
+        food.x = newHead.x;
+        food.y = newHead.y;
+
+        map[food.x * mapCol + food.y] = mapObj::FOOD;
+
+        break;
+    }
+}
+
     for (int i = snakeLen; i > 0; i--) {
         snake[i] = snake[i - 1];
     }
@@ -473,7 +522,7 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
     // Move food away from the snake
     fleeFood(food, snake[0], map, mapRow, mapCol);
     }
-    
+
     return true;
 }
 
@@ -873,6 +922,43 @@ int main() {
                     }
                 }
                 drawFood(food, foodTex, mapRow, mapCol, pixelSize, ratio, sw, sh);
+
+                // Draw the snake's tongue
+                if (GetTime() < tongueUntil) {
+
+                    float x = sw / 2 - pixelSize * mapCol / 2.0f
+                            + pixelSize / 2.0f;
+
+                    float y = sh / 2 - pixelSize * mapRow / 2.0f
+                            + pixelSize / 2.0f;
+
+                    // Snake head position
+                    Vector2 a = {
+                        x + snake[0].y * pixelSize,
+                        y + snake[0].x * pixelSize
+                    };
+
+                    // Tongue tip position
+                    Vector2 b = {
+                        x + tongueTip.y * pixelSize,
+                        y + tongueTip.x * pixelSize
+                    };
+
+                    // Calculate the forked tongue
+                    float u = (b.x - a.x) * 0.15f;
+                    float v = (b.y - a.y) * 0.15f;
+
+                    Vector2 fork = {b.x - u, b.y - v};
+
+                    // Draw tongue and two tips
+                    DrawLineEx(a, fork, 3 * ratio, MAROON);
+
+                    DrawLineEx(fork, {b.x - v, b.y + u},
+                            2 * ratio, RED);
+
+                    DrawLineEx(fork, {b.x + v, b.y - u},
+                            2 * ratio, RED);
+                }
                 // Display booster information
                 DrawText(
                     TextFormat("Lives: %d  Speed: %d  %s",
