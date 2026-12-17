@@ -34,7 +34,11 @@ typedef struct {
 // Double-headed snake timer
 double wandUntil = 0;
 // Tongue grab variables
+constexpr int tongueRange = 4;
+constexpr double tongueDuration = 0.24;
+
 double tongueUntil = 0;
+bool tongueLocked = false;
 SnakeSeg tongueTip = {};
 
 void drawMap(int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
@@ -426,6 +430,123 @@ void fleeFood(Food &food, SnakeSeg head,
     food.waitSteps = 2;
 }
 
+// Check whether the tongue can reach the food
+bool tongueCanReach(SnakeSeg head, const Food &food,
+                    const mapObj *map, int rows, int cols) {
+
+    SnakeSeg target = {food.x, food.y};
+
+    if (!insideMap(head, rows, cols) ||
+        !insideMap(target, rows, cols))
+        return false;
+
+    // Calculate distance
+    int dr = food.x - head.x;
+    int dc = food.y - head.y;
+
+    int nr = abs(dr);
+    int nc = abs(dc);
+
+    // Check grabbing range
+    if (max(nr, nc) > tongueRange || nr + nc == 0)
+        return false;
+
+    int sr = (dr > 0) - (dr < 0);
+    int sc = (dc > 0) - (dc < 0);
+
+    int r = head.x;
+    int c = head.y;
+
+    int ir = 0;
+    int ic = 0;
+
+    // Check every cell along the tongue's path
+    while (ir < nr || ic < nc) {
+
+        int rowTime = (2 * ir + 1) * nc;
+        int colTime = (2 * ic + 1) * nr;
+
+        bool crossRow = rowTime <= colTime;
+        bool crossCol = colTime <= rowTime;
+
+        // Prevent grabbing through corners
+        if (crossRow && crossCol &&
+            (map[(r + sr) * cols + c] != mapObj::EMPTY ||
+             map[r * cols + c + sc] != mapObj::EMPTY))
+            return false;
+
+        if (crossRow) {
+            r += sr;
+            ir++;
+        }
+
+        if (crossCol) {
+            c += sc;
+            ic++;
+        }
+
+        // Check food barriers
+        if (r == food.x && c == food.y) {
+
+            int entry = 0;
+
+            if (crossRow)
+                entry |= int(sr > 0 ? Dir::UP : Dir::DOWN);
+
+            if (crossCol)
+                entry |= int(sc > 0 ? Dir::LEFT : Dir::RIGHT);
+
+            return map[r * cols + c] == mapObj::FOOD &&
+                   !(food.blocking & entry);
+        }
+
+        if (map[r * cols + c] != mapObj::EMPTY)
+            return false;
+    }
+
+    return false;
+}
+
+// Shoot the tongue toward nearby food
+void shootTongue(SnakeSeg head, Dir dir,
+                 const Food &food, mapObj *map,
+                 int rows, int cols) {
+
+    tongueUntil = GetTime() + tongueDuration;
+
+    tongueLocked = tongueCanReach(
+        head, food, map, rows, cols
+    );
+
+    // Automatically target food
+    if (tongueLocked) {
+
+        tongueTip = {food.x, food.y};
+
+        return;
+    }
+
+    // Extend forward when no food is reachable
+    int dr = (dir == Dir::DOWN) - (dir == Dir::UP);
+    int dc = (dir == Dir::RIGHT) - (dir == Dir::LEFT);
+
+    tongueTip = head;
+
+    for (int i = 1; i <= tongueRange; i++) {
+
+        SnakeSeg p = {
+            head.x + i * dr,
+            head.y + i * dc
+        };
+
+        if (!insideMap(p, rows, cols) ||
+            map[p.x * cols + p.y] != mapObj::EMPTY)
+            break;
+
+        tongueTip = p;
+    }
+}
+
 // Code by AI: Carry local temporary-effect timers into food collection.
 bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
     int mapRow, int mapCol, Dir dir, Food &food,
@@ -454,54 +575,28 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
           || (dir == Dir::DOWN && (food.blocking & static_cast<int>(Dir::UP)))
           || (dir == Dir::LEFT && (food.blocking & static_cast<int>(Dir::RIGHT)))
           || (dir == Dir::RIGHT && (food.blocking & static_cast<int>(Dir::LEFT)))))) {
+        
+        tongueLocked = false;
+        tongueUntil = 0;
         return false;
     }
 
-    // Activate tongue grab during overclock mode
-if (GetTime() < overclockUntil && IsKeyDown(KEY_F)) {
+    // Collect food grabbed by the tongue
+    if (tongueLocked &&
+        food.x == tongueTip.x &&
+        food.y == tongueTip.y) {
 
-    // Calculate movement direction
-    int dx = newHead.x - snake[0].x;
-    int dy = newHead.y - snake[0].y;
-
-    // Check food barriers
-    bool blocked =
-        (dx < 0 && (food.blocking & int(Dir::DOWN))) ||
-        (dx > 0 && (food.blocking & int(Dir::UP))) ||
-        (dy < 0 && (food.blocking & int(Dir::RIGHT))) ||
-        (dy > 0 && (food.blocking & int(Dir::LEFT)));
-
-    // Search for food within three cells
-    for (int i = 2; !blocked && i <= 3; i++) {
-
-        SnakeSeg tip = {
-            snake[0].x + dx * i,
-            snake[0].y + dy * i
-        };
-
-        // Prevent grabbing through obstacles
-        if (!insideMap(tip, mapRow, mapCol) ||
-            hit(tip, map, mapCol))
-            break;
-
-        if (tip.x != food.x || tip.y != food.y)
-            continue;
-
-        // Record tongue position and duration
-        tongueTip = tip;
-        tongueUntil = GetTime() + 0.14;
-
-        // Move food toward the snake
+        // Clear the original food position
         map[food.x * mapCol + food.y] = mapObj::EMPTY;
 
+        // Pull food toward the snake
         food.x = newHead.x;
         food.y = newHead.y;
 
         map[food.x * mapCol + food.y] = mapObj::FOOD;
-
-        break;
     }
-}
+    // Reset the target
+    tongueLocked = false;
 
     for (int i = snakeLen; i > 0; i--) {
         snake[i] = snake[i - 1];
@@ -733,6 +828,8 @@ int main() {
                     score = 0;
 
                     // Reset booster effects
+                    tongueLocked = false;
+                    tongueUntil = 0;
                     speedUntil = 0;
                     wandUntil = 0;
                     overclockUntil = 0;
@@ -769,6 +866,9 @@ int main() {
 
                     reverseSnake(snake, snakeLen, snakeDir);
 
+                    tongueLocked = false;
+                    tongueUntil = 0;
+
                     waitingTurn = false;
                     speedFrameCnt = 0;
 
@@ -783,6 +883,15 @@ int main() {
                 // Code by AI: Either boost grants +50%; their speed bonuses do not stack.
                 snakeSpeed = (GetTime() < speedUntil ||
                               GetTime() < overclockUntil) ? 6 : 4;
+
+                // Activate tongue grab during overclock mode
+                if (GetTime() < overclockUntil &&
+                    !waitingTurn &&
+                    IsKeyPressed(KEY_F)) {
+
+                    shootTongue(snake[0], snakeDir, food,
+                                map, mapRow, mapCol);
+}
 
                 // Update snake movement
                 if (!waitingTurn && ++speedFrameCnt >= 60 / snakeSpeed) {
@@ -815,6 +924,8 @@ int main() {
                             protectUntil = GetTime() + 3;
 
                             // Clear temporary booster effects
+                            tongueLocked = false;
+                            tongueUntil = 0;
                             speedUntil = 0;
                             wandUntil = 0;
                             overclockUntil = 0;
@@ -938,15 +1049,30 @@ int main() {
                         y + snake[0].x * pixelSize
                     };
 
-                    // Tongue tip position
+                    // Calculate tongue animation progress
+                    double t = (tongueUntil - GetTime()) / tongueDuration;
+
+                    // Extend and retract the tongue
+                    float extend = float(4 * t * (1 - t));
+
+                    // Calculate animated tongue tip position
                     Vector2 b = {
-                        x + tongueTip.y * pixelSize,
-                        y + tongueTip.x * pixelSize
+                        a.x + (tongueTip.y - snake[0].y)
+                            * pixelSize * extend,
+
+                        a.y + (tongueTip.x - snake[0].x)
+                            * pixelSize * extend
                     };
 
-                    // Calculate the forked tongue
-                    float u = (b.x - a.x) * 0.15f;
-                    float v = (b.y - a.y) * 0.15f;
+                    // Adjust the forked tongue size
+                    float dist = max(abs(b.x - a.x),
+                                    abs(b.y - a.y));
+
+                    float scale = min(0.3f,
+                                    0.22f * pixelSize / max(1.0f, dist));
+
+                    float u = (b.x - a.x) * scale;
+                    float v = (b.y - a.y) * scale;
 
                     Vector2 fork = {b.x - u, b.y - v};
 
