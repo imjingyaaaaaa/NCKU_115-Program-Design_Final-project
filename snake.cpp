@@ -617,6 +617,7 @@ int main() {
     int pixelSize = 25;
     int mapRow, mapCol, snakeLen = 3;
     Dir snakeDir = Dir::RIGHT;
+    bool turnQueued = false;
     int snakeSpeed = 4, speedFrameCnt = -1, score = 0;
     // Code by AI: Keep rainbow timing and particles local to this game session.
     double overclockUntil = 0;
@@ -728,6 +729,7 @@ int main() {
 
                     snakeLen = 3;
                     snakeDir = Dir::RIGHT;
+                    turnQueued = false;
                     snakeSpeed = 4;
                     speedFrameCnt = 0;
                     score = 0;
@@ -788,6 +790,7 @@ int main() {
                 if (!waitingTurn && ++speedFrameCnt >= 60 / snakeSpeed) {
 
                     speedFrameCnt = 0;
+                    turnQueued = false;
 
                     // Code by AI: Pass both temporary-effect timers into food collection.
                     if (!moveSnake(snake, snakeLen, map,
@@ -854,10 +857,22 @@ int main() {
                     }
                 }
 
-                if (IsKeyDown(KEY_W) && snakeDir != Dir::DOWN) snakeDir = Dir::UP;
-                if (IsKeyDown(KEY_A) && snakeDir != Dir::RIGHT) snakeDir = Dir::LEFT;
-                if (IsKeyDown(KEY_S) && snakeDir != Dir::UP) snakeDir = Dir::DOWN;
-                if (IsKeyDown(KEY_D) && snakeDir != Dir::LEFT) snakeDir = Dir::RIGHT;
+                // Code by GitHub Copilot (GPT-6 Luna): Fix the bug where quickly pressing two keys to turn back causes game over
+                if (!turnQueued) {
+                    if (IsKeyPressed(KEY_W) && snakeDir != Dir::DOWN) {
+                        snakeDir = Dir::UP;
+                        turnQueued = true;
+                    } else if (IsKeyPressed(KEY_A) && snakeDir != Dir::RIGHT) {
+                        snakeDir = Dir::LEFT;
+                        turnQueued = true;
+                    } else if (IsKeyPressed(KEY_S) && snakeDir != Dir::UP) {
+                        snakeDir = Dir::DOWN;
+                        turnQueued = true;
+                    } else if (IsKeyPressed(KEY_D) && snakeDir != Dir::LEFT) {
+                        snakeDir = Dir::RIGHT;
+                        turnQueued = true;
+                    }
+                }
                 break;
             case Status::GAME_OVER:
                 if (map != nullptr) delete[] map;
