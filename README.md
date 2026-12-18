@@ -18,7 +18,7 @@ A short one-line tagline for your game. <e.g., "A neon night-market Snake with t
 | Student ID | Contribution (parts worked on) |
 | --- | --- |
 | F74156097 | Main page; Map size input; Snake image; w/a/s/d control; Collision check; game over page; Rainbow mode; Overclock mode;  |
-| <ID number> | Booster system; Double headed mode; Food escaping; Forked tongue fliking; Diagonally moving |
+| <ID number> | Booster system; Double headed mode; Food escaping; Forked tongue flicking; Diagonally moving |
 
 ## Links
 
@@ -41,7 +41,7 @@ A short one-line tagline for your game. <e.g., "A neon night-market Snake with t
 Ubuntu:
 
 ```bash
-g++ snake.cpp -fdiagnostics-color=always -g snake.cpp -o snake -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 -lwayland-client"
+g++ -fdiagnostics-color=always -g snake.cpp -o snake -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 -lwayland-client
 ```
 
 Windows:
