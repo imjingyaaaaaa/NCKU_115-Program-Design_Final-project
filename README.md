@@ -17,9 +17,8 @@ A short one-line tagline for your game. <e.g., "A neon night-market Snake with t
 
 | Student ID | Contribution (parts worked on) |
 | --- | --- |
-| F74156097 | Map system; |
-| <B11901002> | Booster system; |
-| <B11901003> | <e.g., Extra Part (level system, sound effects); itch.io upload> |
+| F74156097 | Main page; Map size input; Snake image; w/a/s/d control; Collision check; game over page; Rainbow mode; Overclock mode;  |
+| <ID number> | Booster system; Double headed mode; Food escaping; Forked tongue flicking; Diagonally moving |
 
 ## Links
 
@@ -33,28 +32,58 @@ A short one-line tagline for your game. <e.g., "A neon night-market Snake with t
 
 ## How to Build and Run
 
-- **Language:** C / C++
-- **Compiler / tools:** <e.g., gcc / g++, or the engine/library you used such as Raylib or SDL>
-- **Platform tested on:** <e.g., Windows 11 / macOS / Linux>
+- **Language:** C++
+- **Compiler / tools:** g++ / Raylib
+- **Platform tested on:** Windows 11, Ubuntu 26.04
 
 **Build**
 
+Ubuntu:
+
+```bash
+g++ -fdiagnostics-color=always -g snake.cpp -o snake -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 -lwayland-client
 ```
-<e.g., gcc main.c -o snake>        (or your Makefile / build command)
+
+Windows:
+
+```powershell
+g++ -fdiagnostics-color=always -g snake.cpp -o snake.exe -lraylib -lm -lopengl32 -lgdi32 -lwinmm
 ```
 
 **Run**
 
-```
-<e.g., ./snake>                    (or snake.exe on Windows)
+```bash
+./snake    # snake.exe on Windows
 ```
 
-<Any extra setup notes: how to install the library, required files, etc.>
+### Install Raylib on Windows (msys2)
+
+1. Open msys2 ucrt64 terminal
+2. Run `pacman -S mingw-w64-ucrt-x86_64-raylib`
+
+### Install Raylib on Ubuntu
+
+1. Install required tools and dependencies:
+
+```bash
+sudo apt install build-essential git libasound2-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libglu1-mesa-dev libxcursor-dev libxinerama-dev libwayland-dev libxkbcommon-dev
+```
+
+2. Run the commands below:
+
+```bash
+git clone https://github.com/raysan5/raylib
+cd raylib/src 
+make PLATFORM=PLATFORM_DESKTOP_GLFW GLFW_LINUX_ENABLE_WAYLAND=TRUE GLFW_LINUX_ENABLE_X11=FALSE
+sudo make install
+sudo ldconfig
+```
 
 ## Controls
 
 - **Move:** W / A / S / D  (up / left / down / right)
-- <Other keys: start / pause / restart / quit, etc.>
+- **Switch head direction during double headed mode:** E
+- **Flick tongue during overclock mode:** F
 
 ## Features
 
@@ -72,11 +101,13 @@ A short one-line tagline for your game. <e.g., "A neon night-market Snake with t
 
 ## Tools and Libraries Used
 
-- <e.g., Raylib (graphics, sound, input), the C standard library, ...>
+Raylib
 
 ## Use of Generative AI  (required)
 
-<Disclose any use of AI tools. Which parts of the code were AI-assisted, and how you checked and understood the output. Remember: you must be able to explain every part of your code — including AI-assisted parts — in your 5-minute walkthrough video.>
+`textBox.hpp` was written by Claude from [the text input box example](https://www.raylib.com/examples/text/loader.html?name=text_input_box) and modified by swanjeng.
+
+In `snake.cpp`, `directionTo()` and `GetBodyTexture()` were written by Claude and modified by swanjeng.
 
 ## Notes
 
