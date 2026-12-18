@@ -272,6 +272,7 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
 
     // Code by AI: Track this food's score so overclock can double its award.
     int scoreBeforeFood = score;
+    bool wasOverclocked = GetTime() < overclockUntil;
     switch (food.kind) {
         case Kind::APPLE:
             score += 10;
@@ -355,8 +356,8 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
 
     }
 
-    // Code by AI: Double the score for food collected while overclock is active.
-    if (GetTime() < overclockUntil)
+    // Code by AI: Double points if overclock was already active
+    if (wasOverclocked)
         score = scoreBeforeFood + (score - scoreBeforeFood) * 2;
 
     // Generate new food if the map is not full
@@ -628,6 +629,7 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
             hit(newHead, map, mapCol) ||
             (diagonal && (blockedSide({newHead.x, snake[0].y}, snake[1], map, mapCol) || blockedSide({snake[0].x, newHead.y}, snake[1], map, mapCol))) ||
             (newHead.x == food.x && newHead.y == food.y && (food.blocking & entry))) {
+        
         tongueLocked = false;
         tongueUntil = 0;
         return false;
