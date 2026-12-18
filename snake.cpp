@@ -35,7 +35,7 @@ typedef struct {
 double wandUntil = 0;
 // Tongue grab variables
 constexpr int tongueRange = 4;
-constexpr double tongueDuration = 0.24;
+constexpr double tongueDuration = 0.6;
 
 double tongueUntil = 0;
 bool tongueLocked = false;
@@ -269,6 +269,7 @@ void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
     double &overclockUntil, double &rainbowUntil) {
 
     food.blocking = 0;
+
     // Code by AI: Track this food's score so overclock can double its award.
     int scoreBeforeFood = score;
     switch (food.kind) {
@@ -369,6 +370,15 @@ bool insideMap(SnakeSeg head, int mapRow, int mapCol) {
 
 bool hit(SnakeSeg head, mapObj *map, int mapCol) {
     return map[head.x * mapCol + head.y] == mapObj::WALL || map[head.x * mapCol + head.y] == mapObj::SNAKE;
+}
+
+bool blockedSide(SnakeSeg cell, SnakeSeg neck,
+                 mapObj *map, int mapCol) {
+
+    if (cell.x == neck.x && cell.y == neck.y)
+        return false;
+
+    return hit(cell, map, mapCol);
 }
 
 // Allow food to escape when the snake approaches
@@ -616,10 +626,8 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
         // Check collision and prevent diagonal corner cutting
         if (!insideMap(newHead, mapRow, mapCol) ||
             hit(newHead, map, mapCol) ||
-            (diagonal && (hit({newHead.x, snake[0].y}, map, mapCol) ||
-                        hit({snake[0].x, newHead.y}, map, mapCol))) ||
-            (newHead.x == food.x && newHead.y == food.y &&
-            (food.blocking & entry))) {
+            (diagonal && (blockedSide({newHead.x, snake[0].y}, snake[1], map, mapCol) || blockedSide({snake[0].x, newHead.y}, snake[1], map, mapCol))) ||
+            (newHead.x == food.x && newHead.y == food.y && (food.blocking & entry))) {
         tongueLocked = false;
         tongueUntil = 0;
         return false;
