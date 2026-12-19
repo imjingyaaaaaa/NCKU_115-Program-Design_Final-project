@@ -266,13 +266,14 @@ double msgUntil = 0;
 // Code by AI: Handle temporary food effects and overclock score multipliers locally.
 void eatFood(mapObj *map, int mapRow, int mapCol, Food &food,
     SnakeSeg *snake, int &snakeLen, int &score, ColorMode &colorMode,
-    double &overclockUntil, double &rainbowUntil) {
+    double &overclockUntil, double &rainbowUntil, Sound foodSound[7]) {
 
     food.blocking = 0;
 
     // Code by AI: Track this food's score so overclock can double its award.
     int scoreBeforeFood = score;
     bool wasOverclocked = GetTime() < overclockUntil;
+    PlaySound(foodSound[static_cast<int>(food.kind)]);
     switch (food.kind) {
         case Kind::APPLE:
             score += 10;
@@ -581,7 +582,7 @@ void shootTongue(SnakeSeg head, Dir dir,
 bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
     int mapRow, int mapCol, Dir dir, Food &food,
     int &score, ColorMode &colorMode, double &overclockUntil,
-    double &rainbowUntil) {
+    double &rainbowUntil, Sound foodSound[7]) {
 
     SnakeSeg newHead;
     switch (dir) {
@@ -665,7 +666,7 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
     if (snake[0].x == food.x && snake[0].y == food.y) {
         snakeLen++;
         eatFood(map, mapRow, mapCol, food, snake, snakeLen, score, colorMode,
-                overclockUntil, rainbowUntil);
+                overclockUntil, rainbowUntil, foodSound);
     }
     else {
     // Move food away from the snake
@@ -790,6 +791,7 @@ int main() {
 
     SetConfigFlags(FLAG_WINDOW_HIGHDPI);
     InitWindow(screenWidth, screenHeight, "Snake Game");
+    InitAudioDevice();
     SetTargetFPS(60);
 
     char snakeImgFiles[14][21] = {"resources/headU.png", "resources/headD.png",
@@ -820,6 +822,14 @@ int main() {
         UnloadImage(image);
     }
 
+    const char *soundFiles[7] = {"resources/apple.mp3", "resources/grape.mp3",
+                                 "resources/rainbow.mp3", "resources/mystery.mp3",
+                                 "resources/GPU.mp3", "resources/wand.mp3",
+                                 "resources/diamond.mp3"};
+
+    Sound foodSound[7];
+    for (int i = 0 ; i < 7 ; i ++) foodSound[i] = LoadSound(soundFiles[i]);
+
     startBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 200);
     howToPlayBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
     exitBtn.init(screenWidth / 2 - 150, screenHeight / 2 + 100);
@@ -828,8 +838,6 @@ int main() {
     mainBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
     
     InitAudioDevice();
-    Sound btnPressed = LoadSound("resources/button_pressed.mp3");
-    Sound foodEaten;
 
     srand((unsigned int)time(NULL));
 
@@ -845,15 +853,12 @@ int main() {
         switch (status) {
             case Status::START:
                 if (startBtn.handle(ratio)) {
-                    PlaySound(btnPressed);
                     status = Status::INPUT_GRID_SIZE;
                 }
                 if (howToPlayBtn.handle(ratio)) {
-                    PlaySound(btnPressed);
                     status = Status::HOW_TO_PLAY;
                 }
                 if (exitBtn.handle(ratio)) {
-                    PlaySound(btnPressed);
                     status = Status::QUIT;
                 }
                 break;
@@ -901,7 +906,6 @@ int main() {
 
                     foodRand(map, mapRow, mapCol, food);
                     colorMode = ColorMode::NORMAL;
-                    PlaySound(btnPressed);
                     status = Status::RUNNING;
                 }
                 break;
@@ -947,7 +951,7 @@ int main() {
 
                     shootTongue(snake[0], snakeDir, food,
                                 map, mapRow, mapCol);
-}
+                }
 
                 // Update snake movement
                 if (!waitingTurn && ++speedFrameCnt >= 60 / snakeSpeed) {
@@ -958,7 +962,7 @@ int main() {
                     // Code by AI: Pass both temporary-effect timers into food collection.
                     if (!moveSnake(snake, snakeLen, map,
                         mapRow, mapCol, snakeDir, food, score, colorMode,
-                        overclockUntil, rainbowUntil)) {
+                        overclockUntil, rainbowUntil, foodSound)) {
 
                         // Handle collision during protection
                         if (GetTime() < protectUntil) {
@@ -1045,15 +1049,12 @@ int main() {
                 if (snake != nullptr) delete[] snake;
                 snake = nullptr;
                 if (restartBtn.handle(ratio)) {
-                    PlaySound(btnPressed);
                     status = Status::INPUT_GRID_SIZE;
                 }
                 if (mainBtn.handle(ratio)) {
-                    PlaySound(btnPressed);
                     status = Status::START;
                 }
                 if (exitBtn.handle(ratio)) {
-                    PlaySound(btnPressed);
                     status = Status::QUIT;
                 }
 
@@ -1203,10 +1204,13 @@ int main() {
     restartBtn.unloadTex();
     mainBtn.unloadTex();
     for (int i = 0; i < 14; i++) UnloadTexture(snakeTex[i]);
-    for (int i = 0; i < 7; i++) UnloadTexture(foodTex[i]);
+    for (int i = 0; i < 7; i++) {
+        UnloadTexture(foodTex[i]);
+        UnloadSound(foodSound[i]);
+    }
+    
     if (map != nullptr) delete[] map;
     if (snake != nullptr) delete[] snake;
-    UnloadSound(btnPressed);
     CloseAudioDevice();
     CloseWindow();
     return 0;
