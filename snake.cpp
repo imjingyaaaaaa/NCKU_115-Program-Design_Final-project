@@ -836,8 +836,6 @@ int main() {
     doneBtn.init(screenWidth - 350, screenHeight - 150);
     restartBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 200);
     mainBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
-    
-    InitAudioDevice();
 
     srand((unsigned int)time(NULL));
 
