@@ -685,7 +685,7 @@ void drawFood(Food food, Texture2D foodTex[7], int mapRow, int mapCol, int pixel
 
     DrawTexturePro(tex, src, dest, {0, 0}, 0, WHITE);
     
-    float thickness = 6 * ratio;
+    float thickness = 4 * ratio;
 
     if (food.blocking & static_cast<int>(Dir::UP)) {
         DrawLineEx((Vector2){startX - thickness / 2, startY},
