@@ -759,6 +759,7 @@ bool respawn(SnakeSeg *snake, int &len,
     return false;
 }
 
+#include "statusBar.hpp"
 
 int main() {
     const int screenWidth = 800;
@@ -846,7 +847,13 @@ int main() {
 
         int sw = GetScreenWidth(), sh = GetScreenHeight();
         float ratio = sw * 1.0 / screenWidth;
-        pixelSize = 25 * ratio;
+        // Reserve space for the status bar
+        float k = min(sw / 800.0f, sh / 450.0f);
+        int barH = int(80 * k);
+        int boardH = sh + barH;
+
+        pixelSize = max(1, min((sw - 6) / maxCol,
+                            (sh - barH - 6) / maxRow));
 
         switch (status) {
             case Status::START:
@@ -1003,7 +1010,7 @@ int main() {
                         // Code by AI: Emit colored particles behind every rainbow-mode movement.
                         if (GetTime() < rainbowUntil) {
                             float mapStartX = sw / 2.0f - pixelSize * mapCol / 2.0f;
-                            float mapStartY = sh / 2.0f - pixelSize * mapRow / 2.0f;
+                            float mapStartY = boardH / 2.0f - pixelSize * mapRow / 2.0f;
                             SnakeSeg tail = snake[snakeLen - 1];
                             for (int i = 0; i < 3; i++) {
                                 RainbowParticle &particle =
@@ -1079,14 +1086,15 @@ int main() {
                 doneBtn.render(ratio);
                 break;
             case Status::RUNNING: {
-                drawMap(mapRow, mapCol, pixelSize, sw, sh);
+
+                drawMap(mapRow, mapCol, pixelSize, sw, boardH);
                 // Blink during respawn protection
                 if (GetTime() >= protectUntil ||
                     int(GetTime() * 8) % 2 == 0) {
 
                     // Code by AI: Show temporary visuals only while their timers are active.
                     drawSnake(snake, snakeLen, snakeTex,
-                            mapRow, mapCol, pixelSize, sw, sh, colorMode,
+                            mapRow, mapCol, pixelSize, sw, boardH, colorMode,
                             GetTime() < overclockUntil,
                             GetTime() < rainbowUntil);
                 }
@@ -1100,7 +1108,7 @@ int main() {
                                     3.5f * ratio, particleColor);
                     }
                 }
-                drawFood(food, foodTex, mapRow, mapCol, pixelSize, ratio, sw, sh);
+                drawFood(food, foodTex, mapRow, mapCol, pixelSize, ratio, sw, boardH);
 
                 // Draw the snake's tongue
                 if (GetTime() < tongueUntil) {
@@ -1108,7 +1116,7 @@ int main() {
                     float x = sw / 2 - pixelSize * mapCol / 2.0f
                             + pixelSize / 2.0f;
 
-                    float y = sh / 2 - pixelSize * mapRow / 2.0f
+                    float y = boardH / 2 - pixelSize * mapRow / 2.0f
                             + pixelSize / 2.0f;
 
                     // Snake head position
@@ -1153,32 +1161,12 @@ int main() {
                     DrawLineEx(fork, {b.x + v, b.y - u},
                             2 * ratio, RED);
                 }
-                // Display booster information
-                DrawText(
-                    TextFormat("Lives: %d  Speed: %d  %s",
-                            extraLives + 1,
-                            snakeSpeed,
-                            waitingTurn ? "Turn with WASD!" : ""),
-                    8, 8, 20 * ratio, DARKBLUE
-                );
+                
+                drawStatusBar(sw, barH, k, score, snakeLen, snakeSpeed, overclockUntil, rainbowUntil);
 
-                int size;
-                // Display booster notification
-                if (GetTime() < msgUntil) {
-
-                    size = (int)(24 * ratio);
-
-                    int x = (sw - MeasureText(boosterMsg, size)) / 2;
-
-                    // Text shadow
-                    DrawText(boosterMsg, x + 2, 38, size, BLACK);
-
-                    // Main text
-                    DrawText(boosterMsg, x, 36, size, GOLD);
-                }
-
-                string scoreText = TextFormat("Score: %d", score);
-                DrawText(scoreText.c_str(), sw - MeasureText(scoreText.c_str(), 20 * ratio) - 8 * ratio, 8 * ratio, 20 * ratio, DARKBLUE);
+                drawBoosterHint(sw, sh, barH, k,
+                                pixelSize, mapRow, mapCol,
+                                snake, snakeLen, food);
                 break;
             }
             
