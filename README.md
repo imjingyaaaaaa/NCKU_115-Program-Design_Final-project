@@ -1,4 +1,4 @@
-# Transformer Snake Game
+# SNAKE++
 
 <!--
 Program Design (I) — Final Project (Snake) · NCKU CSIE
