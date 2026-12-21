@@ -760,7 +760,7 @@ bool respawn(SnakeSeg *snake, int &len,
 }
 
 #include "statusBar.hpp"
-
+#include "tutorial.hpp"
 int main() {
     const int screenWidth = 800;
     const int screenHeight = 450;
@@ -792,6 +792,10 @@ int main() {
 
     SetConfigFlags(FLAG_WINDOW_HIGHDPI);
     InitWindow(screenWidth, screenHeight, "Snake Game");
+    // Also support launching the game from a different working directory.
+    if (!FileExists("resources/startButton.png")) {
+        ChangeDirectory(GetApplicationDirectory());
+    }
     InitAudioDevice();
     SetTargetFPS(60);
 
@@ -839,6 +843,10 @@ int main() {
     mainBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
 
     srand((unsigned int)time(NULL));
+    Tutorial lesson;
+    RenderTexture2D canvas=LoadRenderTexture(800,450);
+    SetTextureFilter(canvas.texture,TEXTURE_FILTER_POINT);
+    SetExitKey(KEY_NULL);
 
     while (!WindowShouldClose() && status != Status::QUIT) {
         if (IsKeyPressed(KEY_F11)) {
@@ -855,12 +863,20 @@ int main() {
         pixelSize = max(1, min((sw - 6) / maxCol,
                             (sh - barH - 6) / maxRow));
 
+        if(IsKeyPressed(KEY_ESCAPE)){
+            if(status==Status::HOW_TO_PLAY){lesson.clearEffects();status=Status::START;}
+            else break;
+        }
         switch (status) {
+            case Status::HOW_TO_PLAY:
+                lesson.update(status,foodSound);
+                break;
             case Status::START:
                 if (startBtn.handle(ratio)) {
                     status = Status::INPUT_GRID_SIZE;
                 }
                 if (howToPlayBtn.handle(ratio)) {
+                    lesson.reset(0);
                     status = Status::HOW_TO_PLAY;
                 }
                 if (exitBtn.handle(ratio)) {
@@ -1068,9 +1084,19 @@ int main() {
                 break;
         }
 
+        if(status==Status::HOW_TO_PLAY){
+            BeginTextureMode(canvas);
+            lesson.draw(snakeTex,foodTex);
+            EndTextureMode();
+        }
         BeginDrawing();
         ClearBackground(WHITE);
         switch (status) {
+            case Status::HOW_TO_PLAY:
+                ClearBackground(lesson.bg);
+                DrawTexturePro(canvas.texture,{0,0,800,-450},
+                    {(sw-800*k)/2,(sh-450*k)/2,800*k,450*k},{0,0},0,WHITE);
+                break;
             case Status::START:
                 startBtn.render(ratio);
                 howToPlayBtn.render(ratio);
@@ -1182,6 +1208,7 @@ int main() {
         }
         EndDrawing();
     }
+    UnloadRenderTexture(canvas);
 
     startBtn.unloadTex();
     howToPlayBtn.unloadTex();
