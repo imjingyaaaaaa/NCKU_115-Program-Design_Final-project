@@ -52,3 +52,9 @@ enum class ColorMode : int {
     RAINBOW,
     OVERCLOCK
 };
+
+enum class Level : int {
+    EASY,
+    MEDIUM,
+    HIGH
+};

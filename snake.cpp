@@ -2,6 +2,7 @@
 #include "enums.hpp"
 #include "button.hpp"
 #include "textBox.hpp"
+#include "radioButton.hpp"
 #include <iostream>
 #include <algorithm>
 using namespace std;
@@ -779,6 +780,7 @@ int main() {
     SnakeSeg *snake = nullptr;
     Food food;
     ColorMode colorMode = ColorMode::NORMAL;
+    Level level = Level::EASY;
 
     Status status = Status::START;
     Button startBtn("resources/startButton.png");
@@ -787,8 +789,9 @@ int main() {
     Button doneBtn("resources/done.png");
     Button restartBtn("resources/restart.png");
     Button mainBtn("resources/mainMenu.png");
-    TextBox rowBox(375, 140, 2, true);
-    TextBox colBox(350, 85, 2, true);
+    TextBox rowBox(375, 90, 2, true);
+    TextBox colBox(350, 35, 2, true);
+    RadioButton radioButton(150, 250, 3);
 
     SetConfigFlags(FLAG_WINDOW_HIGHDPI);
     InitWindow(screenWidth, screenHeight, "Snake Game");
@@ -842,6 +845,8 @@ int main() {
     restartBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 200);
     mainBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
 
+    char *options[3] = {"Easy", "Medium", "Hard"};
+    radioButton.init(options);
     srand((unsigned int)time(NULL));
     Tutorial lesson;
     RenderTexture2D canvas=LoadRenderTexture(800,450);
@@ -886,6 +891,7 @@ int main() {
             case Status::INPUT_GRID_SIZE:
                 rowBox.handle(ratio);
                 colBox.handle(ratio);
+                level = static_cast<Level>(radioButton.handle(ratio));
                 if (doneBtn.handle(ratio)) {
                     string rowStr = rowBox.getVal(), colStr = colBox.getVal();
                     if (rowStr == "") mapRow = minRow;
@@ -1103,12 +1109,14 @@ int main() {
                 exitBtn.render(ratio);
                 break;
             case Status::INPUT_GRID_SIZE:
-                DrawText("Input map width: ", 100 * ratio, 100 * ratio, 30 * ratio, BLACK);
-                DrawText("Input map height: ", 100 * ratio, 150 * ratio, 30 * ratio, BLACK);
-                DrawText("Width: 5 ~ 32, height: 5 ~ 18", 100 * ratio, 200 * ratio, 30 * ratio, BLACK);
-                DrawText("Automatically constrained on clicking Done", 100 * ratio, 250 * ratio, 20 * ratio, BLACK);
+                DrawText("Input map width: ", 50 * ratio, 50 * ratio, 30 * ratio, BLACK);
+                DrawText("Input map height: ", 50 * ratio, 100 * ratio, 30 * ratio, BLACK);
+                DrawText("Width: 5 ~ 32, height: 5 ~ 18", 50 * ratio, 150 * ratio, 30 * ratio, BLACK);
+                DrawText("Automatically constrained on clicking Done", 50 * ratio, 200 * ratio, 20 * ratio, BLACK);
+                DrawText("Level: ", 50 * ratio, 250 * ratio, 30 * ratio, BLACK);
                 rowBox.render(ratio);
                 colBox.render(ratio);
+                radioButton.render(ratio);
                 doneBtn.render(ratio);
                 break;
             case Status::RUNNING: {
@@ -1216,6 +1224,7 @@ int main() {
     doneBtn.unloadTex();
     restartBtn.unloadTex();
     mainBtn.unloadTex();
+    radioButton.freeMem();
     for (int i = 0; i < 14; i++) UnloadTexture(snakeTex[i]);
     for (int i = 0; i < 7; i++) {
         UnloadTexture(foodTex[i]);
