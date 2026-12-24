@@ -583,7 +583,7 @@ void shootTongue(SnakeSeg head, Dir dir,
 bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
     int mapRow, int mapCol, Dir dir, Food &food,
     int &score, ColorMode &colorMode, double &overclockUntil,
-    double &rainbowUntil, Sound foodSound[7]) {
+    double &rainbowUntil, Sound foodSound[7], Level level) {
 
     SnakeSeg newHead;
     switch (dir) {
@@ -670,8 +670,8 @@ bool moveSnake(SnakeSeg *snake, int &snakeLen, mapObj *map,
                 overclockUntil, rainbowUntil, foodSound);
     }
     else {
-    // Move food away from the snake
-    fleeFood(food, snake[0], map, mapRow, mapCol);
+    // Move food away from the snake in medium and high level
+        if (level != Level::EASY) fleeFood(food, snake[0], map, mapRow, mapCol);
     }
 
     return true;
@@ -845,7 +845,7 @@ int main() {
     restartBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 200);
     mainBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
 
-    char *options[3] = {"Easy", "Medium", "Hard"};
+    char *options[3] = {"Easy", "Medium", "High"};
     radioButton.init(options);
     srand((unsigned int)time(NULL));
     Tutorial lesson;
@@ -989,7 +989,7 @@ int main() {
                     // Code by AI: Pass both temporary-effect timers into food collection.
                     if (!moveSnake(snake, snakeLen, map,
                         mapRow, mapCol, snakeDir, food, score, colorMode,
-                        overclockUntil, rainbowUntil, foodSound)) {
+                        overclockUntil, rainbowUntil, foodSound, level)) {
 
                         // Handle collision during protection
                         if (GetTime() < protectUntil) {

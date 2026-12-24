@@ -120,7 +120,7 @@ struct Tutorial {
             if(!playing || now<nextMove) return;
         }
         SnakeSeg old=body[0];
-        if(!moveSnake(body,length,grid,rows,cols,dir,target,points,mode,gpu,rainbow,sounds)){
+        if(!moveSnake(body,length,grid,rows,cols,dir,target,points,mode,gpu,rainbow,sounds,Level::EASY)){
             reset(step); retry=now+1.05; return;
         }
         nextMove=now+0.38;
