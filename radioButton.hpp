@@ -33,8 +33,9 @@ public:
 
     void render(float ratio) {
         for (int i = 0 ; i < opCnt ; i ++) {
-            DrawCircleV(scale(centers[i], ratio), radius * ratio, i == selected ? DARKGRAY : GRAY);
+            DrawCircleV(scale(centers[i], ratio), radius * ratio, GRAY);
             DrawText(options[i], (x + radius * 2 + 10) * ratio, (y + 50 * i) * ratio, 30 * ratio, BLACK);
+            if (i == selected) DrawCircleV(scale(centers[i], ratio), (radius - 5) * ratio, SKYBLUE);
         }
     }
 
