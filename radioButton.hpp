@@ -8,8 +8,8 @@ public:
     
     float x, y;
     int opCnt;
-    void init(char **ops) {
-        options = new char*[opCnt];
+    void init(const char **ops) {
+        options = new const char*[opCnt];
         centers = new Vector2[opCnt];
         for (int i = 0 ; i < opCnt ; i ++) {
             options[i] = ops[i];
@@ -46,7 +46,7 @@ public:
 
 private:
     Vector2 *centers = nullptr;
-    char **options = nullptr;
+    const char **options = nullptr;
     float radius = 10;
     int selected = 0;
     Vector2 scale(Vector2 v, float ratio) {

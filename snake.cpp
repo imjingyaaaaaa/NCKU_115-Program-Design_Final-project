@@ -845,7 +845,7 @@ int main() {
     restartBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 200);
     mainBtn.init(screenWidth / 2 - 150, screenHeight / 2 - 50);
 
-    char *options[3] = {"Easy", "Medium", "High"};
+    const char *options[3] = {"Easy", "Medium", "High"};
     radioButton.init(options);
     srand((unsigned int)time(NULL));
     Tutorial lesson;
