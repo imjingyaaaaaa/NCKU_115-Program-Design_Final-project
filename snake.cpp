@@ -5,6 +5,7 @@
 #include "radioButton.hpp"
 #include <iostream>
 #include <algorithm>
+#include <vector>
 using namespace std;
 
 typedef struct {
@@ -42,7 +43,7 @@ double tongueUntil = 0;
 bool tongueLocked = false;
 SnakeSeg tongueTip = {};
 
-void drawMap(int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
+void drawMap(mapObj *map, int mapRow, int mapCol, int pixelSize, int screenWidth, int screenHeight) {
     float startX = screenWidth / 2 - pixelSize * mapCol / 2.0;
     float startY = screenHeight / 2 - pixelSize * mapRow / 2.0;
     for (int i = 0; i <= mapRow; i++) {
@@ -62,6 +63,18 @@ void drawMap(int mapRow, int mapCol, int pixelSize, int screenWidth, int screenH
             startY + pixelSize * mapRow,
             LIGHTGRAY
         );
+    }
+
+    for (int i = 0 ; i < mapRow ; i ++) {
+        for (int j = 0 ; j < mapCol ; j ++) {
+            if (map[i * mapCol + j] == mapObj::WALL) {
+                DrawRectangle(startX + j * pixelSize,
+                              startY + i * pixelSize,
+                              pixelSize,
+                              pixelSize,
+                              PINK);
+            }
+        }
     }
 }
 
@@ -245,12 +258,134 @@ void foodRand(mapObj *map, int mapRow, int mapCol, Food &food) {
     else if (chance == 6) food = {x, y, Kind::RAINBOW};
     else food = {x, y, Kind::APPLE};
 
-    // 75% of blocking if the food is not at the edge of the map
-    bool block = (0 < x && x < mapRow - 1 && 0 < y && y < mapCol - 1) && (rand() % 100 < 75);
+    // 75% of blocking if the food is not at the edge of the map or beside a wall
+    bool block = false;
+    if ((0 < x && x < mapRow - 1 && 0 < y && y < mapCol - 1) && (rand() % 100 < 75)) {
+        block = true;
+        const int rowOffsets[] = {-1, 1, 0, 0};
+        const int colOffsets[] = {0, 0, -1, 1};
+        for (int dir = 0 ; dir < 4 ; dir ++) {
+            int nxt_x = x + rowOffsets[dir], nxt_y = y + colOffsets[dir];
+            if (map[nxt_x * mapCol + nxt_y] == mapObj::WALL) {
+                block = false;
+                break;
+            }
+        }
+    }
+
     if (block) food.blocking = rand() % 14 + 1;
     else food.blocking = 0;
 
     map[food.x * mapCol + food.y] = mapObj::FOOD;
+}
+
+// Code by GitHub Copilot (GPT6-Luna)
+bool check(mapObj *map, int mapRow, int mapCol,
+           SnakeSeg *walls, int wallCnt) {
+    if (map == nullptr || walls == nullptr || mapRow <= 0 ||
+        mapCol <= 0 || wallCnt <= 0)
+        return false;
+
+    int cellCount = mapRow * mapCol;
+    vector<bool> blocked(cellCount, false);
+    for (int i = 0; i < cellCount; i++)
+        blocked[i] = map[i] == mapObj::WALL;
+
+    for (int i = 0; i < wallCnt; i++) {
+        if (walls[i].x < 0 || walls[i].x >= mapRow ||
+            walls[i].y < 0 || walls[i].y >= mapCol)
+            return false;
+
+        int pos = walls[i].x * mapCol + walls[i].y;
+        if (map[pos] != mapObj::EMPTY)
+            return false;
+        blocked[pos] = true;
+    }
+
+    int startRow = mapRow / 2;
+    int startCol = mapCol / 2;
+    int start = startRow * mapCol + startCol;
+    if (blocked[start])
+        return false;
+
+    bool hasInitialMove = false;
+    const int initialRowOffsets[] = {0, -1, 1};
+    const int initialColOffsets[] = {1, 0, 0};
+    for (int direction = 0; direction < 3; direction++) {
+        int nextRow = startRow + initialRowOffsets[direction];
+        int nextColumn = startCol + initialColOffsets[direction];
+        if (nextRow >= 0 && nextRow < mapRow &&
+            nextColumn >= 0 && nextColumn < mapCol) {
+            int next = nextRow * mapCol + nextColumn;
+            if (!blocked[next] && map[next] != mapObj::SNAKE)
+                hasInitialMove = true;
+        }
+    }
+    if (!hasInitialMove)
+        return false;
+
+    vector<bool> visited(cellCount, false);
+    vector<int> pending;
+    pending.push_back(start);
+    visited[start] = true;
+    int reachableCount = 0;
+    for (size_t i = 0; i < pending.size(); i++) {
+        int pos = pending[i];
+        int row = pos / mapCol;
+        int col = pos % mapCol;
+        reachableCount++;
+
+        const int rowOffsets[] = {-1, 1, 0, 0};
+        const int colOffsets[] = {0, 0, -1, 1};
+        for (int direction = 0; direction < 4; direction++) {
+            int nextRow = row + rowOffsets[direction];
+            int nextColumn = col + colOffsets[direction];
+            if (nextRow < 0 || nextRow >= mapRow ||
+                nextColumn < 0 || nextColumn >= mapCol)
+                continue;
+
+            int next = nextRow * mapCol + nextColumn;
+            if (!blocked[next] && !visited[next]) {
+                visited[next] = true;
+                pending.push_back(next);
+            }
+        }
+    }
+
+    int availableCount = 0;
+    for (int i = 0; i < cellCount; i++)
+        if (!blocked[i])
+            availableCount++;
+
+    return reachableCount == availableCount;
+}
+
+void mazeGen(mapObj *map, int mapRow, int mapCol) {
+    int wallCnt;
+    if (mapRow <= 10 && mapCol <= 10) {
+        wallCnt = rand()%3 + 1; // 1~3
+    } else {
+        wallCnt = rand()%11 + 5; // 5~15
+    }
+
+    SnakeSeg *walls = new SnakeSeg[wallCnt];
+
+    bool valid = 0;
+    while (!valid) {
+        for (int i = 0 ; i < wallCnt ; i ++) {
+            int x, y;
+            do {
+                x = rand()%mapRow;
+                y = rand()%mapCol;
+            } while (map[x * mapCol + y] != mapObj::EMPTY);
+            walls[i] = {x, y};
+        }
+        valid = check(map, mapRow, mapCol, walls, wallCnt);
+    }
+    for (int i = 0 ; i < wallCnt ; i ++) {
+        map[walls[i].x * mapCol + walls[i].y] = mapObj::WALL;
+    }
+    delete[] walls;
 }
 
 // Booster system variables
@@ -454,7 +589,15 @@ void fleeFood(Food &food, SnakeSeg head,
     // Remove barriers when reaching the map boundary
     if (food.x == 0 || food.x == rows - 1 ||
         food.y == 0 || food.y == cols - 1)
-        food.blocking = 0;
+            food.blocking = 0;
+        
+    const int rowOffsets[] = {-1, 1, 0, 0};
+    const int colOffsets[] = {0, 0, -1, 1};
+    for (int i = 0 ; i < 4 ; i ++) {
+        if (map[(food.x + rowOffsets[i]) * cols + (food.y + colOffsets[i])] == mapObj::WALL)
+            food.blocking = 0;
+            break;
+    }
 
     map[food.x * cols + food.y] = mapObj::FOOD;
 
@@ -931,6 +1074,7 @@ int main() {
                     waitingTurn = false;
                     msgUntil = 0;
 
+                    if (level == Level::HIGH) mazeGen(map, mapRow, mapCol);
                     foodRand(map, mapRow, mapCol, food);
                     colorMode = ColorMode::NORMAL;
                     status = Status::RUNNING;
@@ -1121,7 +1265,7 @@ int main() {
                 break;
             case Status::RUNNING: {
 
-                drawMap(mapRow, mapCol, pixelSize, sw, boardH);
+                drawMap(map, mapRow, mapCol, pixelSize, sw, boardH);
                 // Blink during respawn protection
                 if (GetTime() >= protectUntil ||
                     int(GetTime() * 8) % 2 == 0) {
