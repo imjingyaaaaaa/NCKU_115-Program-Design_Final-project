@@ -1,22 +1,13 @@
 # SNAKE++
 
-<!--
-Program Design (I) — Final Project (Snake) · NCKU CSIE
-HOW TO USE THIS TEMPLATE:
-  1. Rename this file to README.md and put it at the root of your GitHub repo.
-  2. Replace every <...> placeholder with your own content.
-  3. Delete the hint lines in (parentheses) and these comment blocks before you submit.
-  4. Everything in this file MUST be written in English.
--->
-
 A short one-line tagline for your game. <e.g., "A neon night-market Snake with three boosters and a level mode.">
 
 ## Team
 
 | Student ID | Contribution (parts worked on) |
 | --- | --- |
-| F74156097 | Main page; Map size input; Snake image; w/a/s/d control; Collision check; game over page; Rainbow mode; Overclock mode; Sound effects; Pleasure level system; obstacles |
-| <ID number> | Booster system; Double headed mode; Food escaping; Forked tongue flicking; Diagonally moving |
+| F74156097 | Main page; Map size input; Snake image; w/a/s/d control; Collision check; game over page; Rainbow mode; Overclock mode; Sound effects; Pleasure level system; Maze-like walls |
+| ?? | Booster system; Double headed mode; Food escaping; Forked tongue flicking; Diagonally moving |
 
 ## Links
 
